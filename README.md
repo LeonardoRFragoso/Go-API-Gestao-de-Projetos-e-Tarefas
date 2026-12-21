@@ -203,8 +203,8 @@ A API foi endurecida para rodar em produção com `GIN_MODE=release`. Veja `back
 
 - **Checagem de segurança na subida (fail-fast):** com `GIN_MODE=release`, a API recusa subir — com uma mensagem clara no log, sem nunca expor o valor — se `JWT_SECRET` ou a senha do banco (`DB_PASSWORD`/`DATABASE_URL`) ainda estiverem vazios ou com o valor padrão de desenvolvimento, ou se `CORS_ORIGINS` ainda contiver `localhost`/`127.0.0.1`.
 - **`DATABASE_URL`:** aceita a URL de conexão completa que provedores hospedados (ex.: Supabase) entregam, no lugar de preencher `DB_HOST`/`DB_PORT`/`DB_USER`/`DB_PASSWORD`/`DB_NAME`/`DB_SSLMODE` um a um. Quando definida, tem precedência sobre as variáveis separadas. Sem `sslmode` explícito na URL, o padrão é `require` (nunca uma conexão sem TLS).
-  - Para Supabase, use a connection string do **Session Pooler** (IPv4, porta `6543`), não a conexão direta (porta `5432`):
-    `DATABASE_URL=postgres://postgres.<project-ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:6543/postgres?sslmode=require`
+  - Para Supabase, use a connection string do **Session Pooler** (IPv4, porta `5432`), não o Transaction Pooler (porta `6543`): o driver usado aqui (`gorm.io/driver/postgres`, pgx) habilita cache de prepared statements por padrão, recurso que o Transaction Pooler não suporta.
+    `DATABASE_URL=postgres://postgres.<project-ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:5432/postgres?sslmode=require`
 - **`REGISTRATION_OPEN`:** liga/desliga `POST /api/v1/auth/register`. Fica `true` (padrão) enquanto as contas da equipe ainda não existem; depois de criadas, muda para `false` e reinicia a API — o cadastro passa a responder `403` e o resto (login, quadro, etc.) continua normalmente.
 - **CORS:** `CORS_ORIGINS` deve listar só as origens reais de produção (ex.: `https://tarefas.codeiro.com.br`), sem nenhuma entrada de `localhost`.
 

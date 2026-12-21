@@ -185,7 +185,7 @@ func (c *Config) ValidateProduction() error {
 	var problems []string
 
 	if c.JWT.Secret == "" || c.JWT.Secret == defaultJWTSecret || c.JWT.Secret == exampleJWTSecret {
-		problems = append(problems, "JWT_SECRET is empty or still a shipped placeholder (default-secret-change-me / the .env.example value) — set a real secret (64+ random chars)")
+		problems = append(problems, "JWT_SECRET is empty or still one of the shipped placeholders — set a real secret (64+ random chars)")
 	}
 
 	if c.Database.Password == "" || c.Database.Password == defaultDBPassword {
