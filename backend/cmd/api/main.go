@@ -18,6 +18,10 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
+	if err := cfg.ValidateProduction(); err != nil {
+		log.Fatalf("%v", err)
+	}
+
 	gin.SetMode(cfg.Server.GinMode)
 
 	db, err := database.Connect(&cfg.Database)
@@ -77,6 +81,7 @@ func main() {
 		notificationHandler,
 		authService,
 		cfg.CORS.Origins,
+		cfg.Auth.RegistrationOpen,
 	)
 
 	engine := r.Setup()

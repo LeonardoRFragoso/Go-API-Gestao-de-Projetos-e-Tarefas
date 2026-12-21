@@ -23,7 +23,7 @@ services:
     container_name: taskmanager-backend
     environment:
       - PORT=8080
-      - GIN_MODE=release
+      - GIN_MODE=debug
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_USER=postgres

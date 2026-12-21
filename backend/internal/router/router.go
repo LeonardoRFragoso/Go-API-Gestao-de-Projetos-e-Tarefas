@@ -22,6 +22,7 @@ type Router struct {
 	notificationHandler *handler.NotificationHandler
 	authService         service.AuthService
 	corsOrigins         string
+	registrationOpen    bool
 }
 
 func New(
@@ -38,6 +39,7 @@ func New(
 	notificationHandler *handler.NotificationHandler,
 	authService service.AuthService,
 	corsOrigins string,
+	registrationOpen bool,
 ) *Router {
 	return &Router{
 		engine:              gin.Default(),
@@ -54,6 +56,7 @@ func New(
 		notificationHandler: notificationHandler,
 		authService:         authService,
 		corsOrigins:         corsOrigins,
+		registrationOpen:    registrationOpen,
 	}
 }
 
@@ -64,7 +67,7 @@ func (r *Router) Setup() *gin.Engine {
 	{
 		auth := api.Group("/auth")
 		{
-			auth.POST("/register", r.authHandler.Register)
+			auth.POST("/register", middleware.RegistrationGate(r.registrationOpen), r.authHandler.Register)
 			auth.POST("/login", r.authHandler.Login)
 			auth.POST("/refresh", r.authHandler.RefreshToken)
 		}
