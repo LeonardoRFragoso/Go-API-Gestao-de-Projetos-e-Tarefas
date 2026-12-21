@@ -51,7 +51,7 @@ func main() {
 	notificationService := service.NewNotificationService(notificationRepo)
 	teamService := service.NewTeamService(teamRepo, notificationService)
 
-	authHandler := handler.NewAuthHandler(authService, userService)
+	authHandler := handler.NewAuthHandler(authService, userService, cfg.Registration.Open)
 	userHandler := handler.NewUserHandler(userService)
 	projectHandler := handler.NewProjectHandler(projectService)
 	boardHandler := handler.NewBoardHandler(boardService, projectService)
