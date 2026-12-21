@@ -1,7 +1,11 @@
 package config
 
 import (
+	"fmt"
+	"net/url"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -12,6 +16,7 @@ type Config struct {
 	Database DatabaseConfig
 	JWT      JWTConfig
 	CORS     CORSConfig
+	Auth     AuthConfig
 }
 
 type ServerConfig struct {
@@ -38,6 +43,24 @@ type CORSConfig struct {
 	Origins string
 }
 
+// AuthConfig holds behavior flags unrelated to credential material.
+type AuthConfig struct {
+	// RegistrationOpen gates POST /auth/register. Default true (local/dev
+	// convenience); operators close it (false) once the production team
+	// accounts are created, so the board does not stay open to anyone who
+	// finds the URL.
+	RegistrationOpen bool
+}
+
+// defaultJWTSecret and defaultDBPassword are the insecure placeholders
+// shipped for local development. ValidateProduction refuses to start the
+// server in release mode if either is still in effect, instead of silently
+// serving traffic with a guessable secret.
+const (
+	defaultJWTSecret  = "default-secret-change-me"
+	defaultDBPassword = "postgres"
+)
+
 func Load() (*Config, error) {
 	_ = godotenv.Load()
 
@@ -51,28 +74,131 @@ func Load() (*Config, error) {
 		refreshExpiry = 168 * time.Hour
 	}
 
+	db, err := loadDatabaseConfig()
+	if err != nil {
+		return nil, err
+	}
+
 	return &Config{
 		Server: ServerConfig{
 			Port:    getEnv("PORT", "8080"),
 			GinMode: getEnv("GIN_MODE", "debug"),
 		},
-		Database: DatabaseConfig{
-			Host:     getEnv("DB_HOST", "localhost"),
-			Port:     getEnv("DB_PORT", "5432"),
-			User:     getEnv("DB_USER", "postgres"),
-			Password: getEnv("DB_PASSWORD", "postgres"),
-			DBName:   getEnv("DB_NAME", "taskmanager"),
-			SSLMode:  getEnv("DB_SSLMODE", "disable"),
-		},
+		Database: db,
 		JWT: JWTConfig{
-			Secret:        getEnv("JWT_SECRET", "default-secret-change-me"),
+			Secret:        getEnv("JWT_SECRET", defaultJWTSecret),
 			AccessExpiry:  accessExpiry,
 			RefreshExpiry: refreshExpiry,
 		},
 		CORS: CORSConfig{
 			Origins: getEnv("CORS_ORIGINS", "http://localhost:5173"),
 		},
+		Auth: AuthConfig{
+			RegistrationOpen: getEnvBool("REGISTRATION_OPEN", true),
+		},
 	}, nil
+}
+
+// loadDatabaseConfig builds the database connection settings. DATABASE_URL,
+// when set, takes precedence over the discrete DB_* variables (hosted
+// providers such as Supabase hand out one connection URL, not six separate
+// values). The discrete DB_* variables keep working unchanged for local
+// development with no DATABASE_URL set.
+func loadDatabaseConfig() (DatabaseConfig, error) {
+	raw := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if raw == "" {
+		return DatabaseConfig{
+			Host:     getEnv("DB_HOST", "localhost"),
+			Port:     getEnv("DB_PORT", "5432"),
+			User:     getEnv("DB_USER", "postgres"),
+			Password: getEnv("DB_PASSWORD", defaultDBPassword),
+			DBName:   getEnv("DB_NAME", "taskmanager"),
+			SSLMode:  getEnv("DB_SSLMODE", "disable"),
+		}, nil
+	}
+
+	return parseDatabaseURL(raw)
+}
+
+// parseDatabaseURL parses a postgres://user:password@host:port/dbname?sslmode=...
+// connection string. If the URL carries no sslmode, it defaults to "require"
+// rather than "disable": a connection string is the shape hosted providers
+// (Supabase's pooler included) hand out, and defaulting it to an unencrypted
+// connection would be the unsafe choice for that case.
+func parseDatabaseURL(raw string) (DatabaseConfig, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: %w", err)
+	}
+	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: scheme must be postgres:// or postgresql://, got %q", u.Scheme)
+	}
+
+	host := u.Hostname()
+	if host == "" {
+		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: missing host")
+	}
+
+	port := u.Port()
+	if port == "" {
+		port = "5432"
+	}
+
+	user := u.User.Username()
+	password, _ := u.User.Password()
+
+	dbName := strings.TrimPrefix(u.Path, "/")
+	if dbName == "" {
+		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: missing database name")
+	}
+
+	sslMode := u.Query().Get("sslmode")
+	if sslMode == "" {
+		sslMode = "require"
+	}
+
+	return DatabaseConfig{
+		Host:     host,
+		Port:     port,
+		User:     user,
+		Password: password,
+		DBName:   dbName,
+		SSLMode:  sslMode,
+	}, nil
+}
+
+// ValidateProduction fails fast when GIN_MODE=release is about to serve
+// traffic with a left-over development default or with a CORS allowlist
+// that still includes localhost. It intentionally never echoes the secret
+// values themselves, only that they are unset/default.
+func (c *Config) ValidateProduction() error {
+	if c.Server.GinMode != "release" {
+		return nil
+	}
+
+	var problems []string
+
+	if c.JWT.Secret == "" || c.JWT.Secret == defaultJWTSecret {
+		problems = append(problems, "JWT_SECRET is empty or still the development default — set a real secret (64+ random chars)")
+	}
+
+	if c.Database.Password == "" || c.Database.Password == defaultDBPassword {
+		problems = append(problems, "DB_PASSWORD (or the password in DATABASE_URL) is empty or still the development default — set the real database password")
+	}
+
+	for _, origin := range strings.Split(c.CORS.Origins, ",") {
+		o := strings.ToLower(strings.TrimSpace(origin))
+		if strings.Contains(o, "localhost") || strings.Contains(o, "127.0.0.1") {
+			problems = append(problems, fmt.Sprintf("CORS_ORIGINS includes a local origin (%q) — remove it from the production allowlist", strings.TrimSpace(origin)))
+			break
+		}
+	}
+
+	if len(problems) > 0 {
+		return fmt.Errorf("refusing to start in production (GIN_MODE=release) with unsafe configuration:\n  - %s", strings.Join(problems, "\n  - "))
+	}
+
+	return nil
 }
 
 func getEnv(key, defaultValue string) string {
@@ -80,4 +206,16 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+func getEnvBool(key string, defaultValue bool) bool {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return defaultValue
+	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return defaultValue
+	}
+	return parsed
 }

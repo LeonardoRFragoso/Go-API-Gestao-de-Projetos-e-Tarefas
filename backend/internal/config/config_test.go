@@ -1,0 +1,122 @@
+package config
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestValidateProduction_PassesInDebugModeRegardlessOfDefaults(t *testing.T) {
+	cfg := &Config{
+		Server:   ServerConfig{GinMode: "debug"},
+		JWT:      JWTConfig{Secret: defaultJWTSecret},
+		Database: DatabaseConfig{Password: defaultDBPassword},
+		CORS:     CORSConfig{Origins: "http://localhost:5173"},
+	}
+	if err := cfg.ValidateProduction(); err != nil {
+		t.Fatalf("debug mode must never fail validation, got: %v", err)
+	}
+}
+
+func TestValidateProduction_RefusesDefaultJWTSecretInRelease(t *testing.T) {
+	cfg := &Config{
+		Server:   ServerConfig{GinMode: "release"},
+		JWT:      JWTConfig{Secret: defaultJWTSecret},
+		Database: DatabaseConfig{Password: "a-real-password"},
+		CORS:     CORSConfig{Origins: "https://codeiro.com.br"},
+	}
+	err := cfg.ValidateProduction()
+	if err == nil {
+		t.Fatal("expected an error for default JWT secret in release mode, got nil")
+	}
+	if strings.Contains(err.Error(), defaultJWTSecret) {
+		t.Fatalf("error must not echo the secret value, got: %v", err)
+	}
+}
+
+func TestValidateProduction_RefusesDefaultDBPasswordInRelease(t *testing.T) {
+	cfg := &Config{
+		Server:   ServerConfig{GinMode: "release"},
+		JWT:      JWTConfig{Secret: "a-real-64-char-secret-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		Database: DatabaseConfig{Password: defaultDBPassword},
+		CORS:     CORSConfig{Origins: "https://codeiro.com.br"},
+	}
+	err := cfg.ValidateProduction()
+	if err == nil {
+		t.Fatal("expected an error for default DB password in release mode, got nil")
+	}
+	if strings.Contains(err.Error(), defaultDBPassword) {
+		t.Fatalf("error must not echo the password value, got: %v", err)
+	}
+}
+
+func TestValidateProduction_RefusesLocalhostInCORSOriginsInRelease(t *testing.T) {
+	cfg := &Config{
+		Server:   ServerConfig{GinMode: "release"},
+		JWT:      JWTConfig{Secret: "a-real-64-char-secret-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		Database: DatabaseConfig{Password: "a-real-password"},
+		CORS:     CORSConfig{Origins: "https://codeiro.com.br,http://localhost:5173"},
+	}
+	err := cfg.ValidateProduction()
+	if err == nil {
+		t.Fatal("expected an error for a localhost CORS origin in release mode, got nil")
+	}
+}
+
+func TestValidateProduction_PassesWithRealValuesInRelease(t *testing.T) {
+	cfg := &Config{
+		Server:   ServerConfig{GinMode: "release"},
+		JWT:      JWTConfig{Secret: "a-real-64-char-secret-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		Database: DatabaseConfig{Password: "a-real-password"},
+		CORS:     CORSConfig{Origins: "https://tarefas.codeiro.com.br"},
+	}
+	if err := cfg.ValidateProduction(); err != nil {
+		t.Fatalf("expected no error with real production values, got: %v", err)
+	}
+}
+
+func TestParseDatabaseURL_SupabasePoolerStyleURL(t *testing.T) {
+	db, err := parseDatabaseURL("postgres://postgres.myrefabcd:S3cr3t@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=require")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if db.Host != "aws-0-sa-east-1.pooler.supabase.com" {
+		t.Errorf("Host = %q", db.Host)
+	}
+	if db.Port != "6543" {
+		t.Errorf("Port = %q", db.Port)
+	}
+	if db.User != "postgres.myrefabcd" {
+		t.Errorf("User = %q", db.User)
+	}
+	if db.Password != "S3cr3t" {
+		t.Errorf("Password = %q", db.Password)
+	}
+	if db.DBName != "postgres" {
+		t.Errorf("DBName = %q", db.DBName)
+	}
+	if db.SSLMode != "require" {
+		t.Errorf("SSLMode = %q", db.SSLMode)
+	}
+}
+
+func TestParseDatabaseURL_DefaultsSSLModeToRequireWhenAbsent(t *testing.T) {
+	db, err := parseDatabaseURL("postgres://user:pass@db.example.com:5432/taskmanager")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if db.SSLMode != "require" {
+		t.Errorf("SSLMode = %q, want %q (safe default for a connection string)", db.SSLMode, "require")
+	}
+}
+
+func TestParseDatabaseURL_RejectsWrongScheme(t *testing.T) {
+	if _, err := parseDatabaseURL("mysql://user:pass@host:3306/db"); err == nil {
+		t.Fatal("expected an error for a non-postgres scheme, got nil")
+	}
+}
+
+func TestParseDatabaseURL_RejectsMissingDatabaseName(t *testing.T) {
+	if _, err := parseDatabaseURL("postgres://user:pass@host:5432/"); err == nil {
+		t.Fatal("expected an error for a missing database name, got nil")
+	}
+}
