@@ -128,7 +128,10 @@ func loadDatabaseConfig() (DatabaseConfig, error) {
 func parseDatabaseURL(raw string) (DatabaseConfig, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: %w", err)
+		// url.Error.Error() embeds the original URL (credentials included),
+		// so it is never wrapped as-is: a malformed DATABASE_URL would
+		// otherwise leak the database password into the fatal startup log.
+		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: could not parse connection string (check for a malformed scheme, host, port or percent-encoding)")
 	}
 	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
 		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: scheme must be postgres:// or postgresql://, got %q", u.Scheme)

@@ -120,3 +120,22 @@ func TestParseDatabaseURL_RejectsMissingDatabaseName(t *testing.T) {
 		t.Fatal("expected an error for a missing database name, got nil")
 	}
 }
+
+func TestParseDatabaseURL_MalformedURLErrorNeverEchoesTheRawString(t *testing.T) {
+	const secret = "S3cr3tPassword"
+	// Invalid percent-encoding in the path ("%zz") makes url.Parse fail
+	// during its eager path-unescaping; its *url.Error message embeds the
+	// raw input (credentials included), so the wrapped error must not pass
+	// that raw string through to the caller/log.
+	raw := "postgres://user:" + secret + "@host:5432/db%zz"
+	_, err := parseDatabaseURL(raw)
+	if err == nil {
+		t.Fatal("expected an error for malformed percent-encoding, got nil")
+	}
+	if strings.Contains(err.Error(), secret) {
+		t.Fatalf("error must not echo the password from a malformed DATABASE_URL, got: %v", err)
+	}
+	if strings.Contains(err.Error(), raw) {
+		t.Fatalf("error must not echo the raw DATABASE_URL, got: %v", err)
+	}
+}
