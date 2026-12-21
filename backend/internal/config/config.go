@@ -57,14 +57,31 @@ func Load() (*Config, error) {
 	ginMode := getEnv("GIN_MODE", "debug")
 
 	if ginMode == "release" {
+		databaseURL := os.Getenv("DATABASE_URL")
+
 		for envKey, insecure := range insecureDefaults {
+			if envKey == "DB_PASSWORD" && databaseURL != "" {
+				continue
+			}
 			v := os.Getenv(envKey)
 			if v == "" || v == insecure {
 				return nil, fmt.Errorf("FATAL: %s must be set to a secure value in production (GIN_MODE=release)", envKey)
 			}
 		}
-		if os.Getenv("CORS_ORIGINS") == "" {
+
+		corsOrigins := os.Getenv("CORS_ORIGINS")
+		if corsOrigins == "" {
 			return nil, fmt.Errorf("FATAL: CORS_ORIGINS must be set in production (GIN_MODE=release)")
+		}
+		for _, origin := range strings.Split(corsOrigins, ",") {
+			origin = strings.TrimSpace(origin)
+			if origin == "" {
+				continue
+			}
+			lower := strings.ToLower(origin)
+			if strings.Contains(lower, "localhost") || strings.Contains(lower, "127.0.0.1") {
+				return nil, fmt.Errorf("FATAL: CORS_ORIGINS contains localhost origin %q — not allowed in production (GIN_MODE=release)", origin)
+			}
 		}
 	}
 

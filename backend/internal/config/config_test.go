@@ -87,6 +87,65 @@ func TestLoad_ReleaseMode_AllSecureSucceeds(t *testing.T) {
 	}
 }
 
+func TestLoad_ReleaseMode_FailsOnLocalhostCORS(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("GIN_MODE", "release")
+	os.Setenv("JWT_SECRET", "a-very-secure-secret-32chars!!")
+	os.Setenv("DB_PASSWORD", "secure-pass-123")
+	os.Setenv("CORS_ORIGINS", "http://localhost:5173")
+	defer clearEnv(t)
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("expected error for localhost in CORS_ORIGINS in release mode")
+	}
+}
+
+func TestLoad_ReleaseMode_FailsOn127001CORS(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("GIN_MODE", "release")
+	os.Setenv("JWT_SECRET", "a-very-secure-secret-32chars!!")
+	os.Setenv("DB_PASSWORD", "secure-pass-123")
+	os.Setenv("CORS_ORIGINS", "http://127.0.0.1:3000")
+	defer clearEnv(t)
+
+	_, err := Load()
+	if err == nil {
+		t.Fatal("expected error for 127.0.0.1 in CORS_ORIGINS in release mode")
+	}
+}
+
+func TestLoad_ReleaseMode_RealCORSSucceeds(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("GIN_MODE", "release")
+	os.Setenv("JWT_SECRET", "a-very-secure-secret-32chars!!")
+	os.Setenv("DB_PASSWORD", "secure-pass-123")
+	os.Setenv("CORS_ORIGINS", "https://app.example.com,https://admin.example.com")
+	defer clearEnv(t)
+
+	_, err := Load()
+	if err != nil {
+		t.Fatalf("unexpected error with real CORS origins: %v", err)
+	}
+}
+
+func TestLoad_ReleaseMode_DatabaseURL_ExemptsDBPassword(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("GIN_MODE", "release")
+	os.Setenv("JWT_SECRET", "a-very-secure-secret-32chars!!")
+	os.Setenv("DATABASE_URL", "postgresql://user:pass@db.supabase.com:5432/postgres?sslmode=require")
+	os.Setenv("CORS_ORIGINS", "https://app.example.com")
+	defer clearEnv(t)
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("unexpected error when DATABASE_URL is set without DB_PASSWORD: %v", err)
+	}
+	if cfg.Database.DatabaseURL == "" {
+		t.Error("expected DATABASE_URL to be loaded")
+	}
+}
+
 func TestLoad_DatabaseURL(t *testing.T) {
 	clearEnv(t)
 	os.Setenv("DATABASE_URL", "postgresql://user:pass@db.example.com:6543/mydb?sslmode=require")

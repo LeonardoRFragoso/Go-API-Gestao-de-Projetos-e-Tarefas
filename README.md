@@ -444,11 +444,11 @@ VITE_API_URL=http://localhost:8080/api/v1
 
 Para deploy em produção:
 
-1. Configure `GIN_MODE=release` — o backend recusa iniciar se `JWT_SECRET` ou `DB_PASSWORD` estiverem com valores inseguros
+1. Configure `GIN_MODE=release` — o backend recusa iniciar se `JWT_SECRET` estiver com valor inseguro (a checagem de `DB_PASSWORD` é dispensada quando `DATABASE_URL` está definida)
 2. Gere um `JWT_SECRET` forte: `openssl rand -base64 32`
-3. Use `DATABASE_URL` para conexão com Supabase Session Pooler (porta 6543, `sslmode=require`):
+3. Use `DATABASE_URL` para conexão com Supabase Session Pooler (porta 5432, `sslmode=require`):
    ```
-   DATABASE_URL=postgresql://postgres.[ref]:[password]@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=require
+   DATABASE_URL=postgresql://postgres.[ref]:[password]@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
    ```
    `DATABASE_URL` tem precedência sobre as variáveis `DB_*` individuais
 4. Configure `CORS_ORIGINS` com o domínio do frontend (ex: `https://seu-app.vercel.app`)
