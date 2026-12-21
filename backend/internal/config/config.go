@@ -53,11 +53,14 @@ type AuthConfig struct {
 }
 
 // defaultJWTSecret and defaultDBPassword are the insecure placeholders
-// shipped for local development. ValidateProduction refuses to start the
-// server in release mode if either is still in effect, instead of silently
-// serving traffic with a guessable secret.
+// shipped for local development. exampleJWTSecret is the second,
+// publicly-documented placeholder that ships in .env.example and
+// docker-compose.yml. ValidateProduction refuses to start the server in
+// release mode if any of these is still in effect, instead of silently
+// serving traffic with a guessable, publicly-known signing secret.
 const (
 	defaultJWTSecret  = "default-secret-change-me"
+	exampleJWTSecret  = "your-super-secret-key-change-in-production"
 	defaultDBPassword = "postgres"
 )
 
@@ -181,8 +184,8 @@ func (c *Config) ValidateProduction() error {
 
 	var problems []string
 
-	if c.JWT.Secret == "" || c.JWT.Secret == defaultJWTSecret {
-		problems = append(problems, "JWT_SECRET is empty or still the development default — set a real secret (64+ random chars)")
+	if c.JWT.Secret == "" || c.JWT.Secret == defaultJWTSecret || c.JWT.Secret == exampleJWTSecret {
+		problems = append(problems, "JWT_SECRET is empty or still a shipped placeholder (default-secret-change-me / the .env.example value) — set a real secret (64+ random chars)")
 	}
 
 	if c.Database.Password == "" || c.Database.Password == defaultDBPassword {

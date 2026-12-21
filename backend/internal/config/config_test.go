@@ -33,6 +33,27 @@ func TestValidateProduction_RefusesDefaultJWTSecretInRelease(t *testing.T) {
 	}
 }
 
+func TestValidateProduction_RefusesExampleJWTSecretInRelease(t *testing.T) {
+	// exampleJWTSecret is the publicly-documented placeholder shipped in
+	// .env.example and docker-compose.yml — distinct from defaultJWTSecret,
+	// which only covers the in-code getEnv fallback. An operator who copies
+	// .env.example, flips to release, and sets a real DB password/CORS but
+	// forgets to touch JWT_SECRET must still be refused.
+	cfg := &Config{
+		Server:   ServerConfig{GinMode: "release"},
+		JWT:      JWTConfig{Secret: exampleJWTSecret},
+		Database: DatabaseConfig{Password: "a-real-password"},
+		CORS:     CORSConfig{Origins: "https://codeiro.com.br"},
+	}
+	err := cfg.ValidateProduction()
+	if err == nil {
+		t.Fatal("expected an error for the shipped .env.example JWT secret in release mode, got nil")
+	}
+	if strings.Contains(err.Error(), exampleJWTSecret) {
+		t.Fatalf("error must not echo the secret value, got: %v", err)
+	}
+}
+
 func TestValidateProduction_RefusesDefaultDBPasswordInRelease(t *testing.T) {
 	cfg := &Config{
 		Server:   ServerConfig{GinMode: "release"},
