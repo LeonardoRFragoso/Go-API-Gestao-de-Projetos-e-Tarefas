@@ -31,6 +31,11 @@ type DatabaseConfig struct {
 	Password string
 	DBName   string
 	SSLMode  string
+	// ExtraParams carries every DATABASE_URL query parameter other than
+	// sslmode (e.g. sslrootcert, sslcert, sslkey, connect_timeout) through
+	// to the driver's DSN unchanged, so a verify-full connection pointed at
+	// a private CA keeps working instead of silently losing that option.
+	ExtraParams map[string]string
 }
 
 type JWTConfig struct {
@@ -158,18 +163,30 @@ func parseDatabaseURL(raw string) (DatabaseConfig, error) {
 		return DatabaseConfig{}, fmt.Errorf("invalid DATABASE_URL: missing database name")
 	}
 
-	sslMode := u.Query().Get("sslmode")
+	query := u.Query()
+
+	sslMode := query.Get("sslmode")
 	if sslMode == "" {
 		sslMode = "require"
 	}
+	query.Del("sslmode")
+
+	var extraParams map[string]string
+	if len(query) > 0 {
+		extraParams = make(map[string]string, len(query))
+		for key := range query {
+			extraParams[key] = query.Get(key)
+		}
+	}
 
 	return DatabaseConfig{
-		Host:     host,
-		Port:     port,
-		User:     user,
-		Password: password,
-		DBName:   dbName,
-		SSLMode:  sslMode,
+		Host:        host,
+		Port:        port,
+		User:        user,
+		Password:    password,
+		DBName:      dbName,
+		SSLMode:     sslMode,
+		ExtraParams: extraParams,
 	}, nil
 }
 

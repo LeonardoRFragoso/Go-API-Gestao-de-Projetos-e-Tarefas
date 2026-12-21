@@ -3,6 +3,7 @@ package database
 import (
 	"fmt"
 	"log"
+	"sort"
 	"strings"
 
 	"github.com/taskmanager/backend/internal/config"
@@ -18,6 +19,7 @@ func Connect(cfg *config.DatabaseConfig) (*gorm.DB, error) {
 		escapeDSNValue(cfg.Host), escapeDSNValue(cfg.User), escapeDSNValue(cfg.Password),
 		escapeDSNValue(cfg.DBName), escapeDSNValue(cfg.Port), escapeDSNValue(cfg.SSLMode),
 	)
+	dsn += extraParamsDSNFragment(cfg.ExtraParams)
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
@@ -50,6 +52,34 @@ func escapeDSNValue(value string) string {
 
 	escaped := strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(value)
 	return "'" + escaped + "'"
+}
+
+// extraParamsDSNFragment appends every DATABASE_URL query parameter other
+// than sslmode (e.g. sslrootcert, sslcert, sslkey, connect_timeout) as its
+// own escaped keyword=value pair. Without this, a verify-full connection
+// string pointed at a private CA would have that CA path silently dropped
+// when the DSN is rebuilt from the six discrete DatabaseConfig fields, and
+// the connection would fail instead of verifying against it. Keys are
+// sorted for a stable, testable DSN.
+func extraParamsDSNFragment(extra map[string]string) string {
+	if len(extra) == 0 {
+		return ""
+	}
+
+	keys := make([]string, 0, len(extra))
+	for key := range extra {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	var b strings.Builder
+	for _, key := range keys {
+		b.WriteByte(' ')
+		b.WriteString(escapeDSNValue(key))
+		b.WriteByte('=')
+		b.WriteString(escapeDSNValue(extra[key]))
+	}
+	return b.String()
 }
 
 func Migrate(db *gorm.DB) error {

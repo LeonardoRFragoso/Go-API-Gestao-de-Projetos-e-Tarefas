@@ -39,3 +39,31 @@ func TestEscapeDSNValue_BackslashIsEscaped(t *testing.T) {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
 }
+
+func TestExtraParamsDSNFragment_EmptyMapProducesNoFragment(t *testing.T) {
+	if got := extraParamsDSNFragment(nil); got != "" {
+		t.Fatalf("expected empty fragment for nil map, got %q", got)
+	}
+	if got := extraParamsDSNFragment(map[string]string{}); got != "" {
+		t.Fatalf("expected empty fragment for empty map, got %q", got)
+	}
+}
+
+func TestExtraParamsDSNFragment_AppendsEachPairSortedByKey(t *testing.T) {
+	got := extraParamsDSNFragment(map[string]string{
+		"sslrootcert":     "/run/secrets/db-ca.pem",
+		"connect_timeout": "10",
+	})
+	want := " connect_timeout=10 sslrootcert=/run/secrets/db-ca.pem"
+	if got != want {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+}
+
+func TestExtraParamsDSNFragment_EscapesValuesWithSpecialCharacters(t *testing.T) {
+	got := extraParamsDSNFragment(map[string]string{"sslrootcert": "/path with space/ca.pem"})
+	want := " sslrootcert='/path with space/ca.pem'"
+	if got != want {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+}

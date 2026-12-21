@@ -136,6 +136,35 @@ func TestParseDatabaseURL_RejectsWrongScheme(t *testing.T) {
 	}
 }
 
+func TestParseDatabaseURL_PreservesExtraOptionsBeyondSSLMode(t *testing.T) {
+	db, err := parseDatabaseURL("postgres://user:pass@host:5432/db?sslmode=verify-full&sslrootcert=%2Frun%2Fsecrets%2Fdb-ca.pem&connect_timeout=10")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if db.SSLMode != "verify-full" {
+		t.Errorf("SSLMode = %q, want %q", db.SSLMode, "verify-full")
+	}
+	if db.ExtraParams["sslmode"] != "" {
+		t.Errorf("ExtraParams must not duplicate sslmode, got %q", db.ExtraParams["sslmode"])
+	}
+	if got := db.ExtraParams["sslrootcert"]; got != "/run/secrets/db-ca.pem" {
+		t.Errorf("ExtraParams[sslrootcert] = %q, want %q", got, "/run/secrets/db-ca.pem")
+	}
+	if got := db.ExtraParams["connect_timeout"]; got != "10" {
+		t.Errorf("ExtraParams[connect_timeout] = %q, want %q", got, "10")
+	}
+}
+
+func TestParseDatabaseURL_NoExtraParamsWhenOnlySSLModeGiven(t *testing.T) {
+	db, err := parseDatabaseURL("postgres://user:pass@host:5432/db?sslmode=require")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(db.ExtraParams) != 0 {
+		t.Errorf("expected no ExtraParams, got %v", db.ExtraParams)
+	}
+}
+
 func TestParseDatabaseURL_RejectsMissingDatabaseName(t *testing.T) {
 	if _, err := parseDatabaseURL("postgres://user:pass@host:5432/"); err == nil {
 		t.Fatal("expected an error for a missing database name, got nil")
