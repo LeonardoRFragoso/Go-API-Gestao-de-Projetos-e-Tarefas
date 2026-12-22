@@ -9,14 +9,16 @@ import (
 )
 
 type AuthHandler struct {
-	authService service.AuthService
-	userService service.UserService
+	authService      service.AuthService
+	userService      service.UserService
+	registrationOpen bool
 }
 
-func NewAuthHandler(authService service.AuthService, userService service.UserService) *AuthHandler {
+func NewAuthHandler(authService service.AuthService, userService service.UserService, registrationOpen bool) *AuthHandler {
 	return &AuthHandler{
-		authService: authService,
-		userService: userService,
+		authService:      authService,
+		userService:      userService,
+		registrationOpen: registrationOpen,
 	}
 }
 
@@ -46,6 +48,11 @@ type RefreshRequest struct {
 // @Failure 409 {object} Response
 // @Router /auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
+	if !h.registrationOpen {
+		ForbiddenResponse(c, "Public registration is closed")
+		return
+	}
+
 	var req RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		BadRequestResponse(c, err.Error())

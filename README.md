@@ -411,7 +411,7 @@ make up             # Inicia containers
 make down           # Para containers
 make logs           # Ver logs
 make clean          # Limpa containers e volumes
-make test           # Executa testes (a implementar — sem suíte de testes configurada)
+make test           # Executa testes (config, CORS, registration, health)
 make setup          # Configura dependências
 ```
 
@@ -427,10 +427,12 @@ DB_USER=postgres
 DB_PASSWORD=postgres
 DB_NAME=taskmanager
 DB_SSLMODE=disable
+# DATABASE_URL=            # tem precedencia sobre DB_*
 JWT_SECRET=your-super-secret-key
 JWT_ACCESS_EXPIRY=15m
 JWT_REFRESH_EXPIRY=168h
 CORS_ORIGINS=http://localhost:5173
+REGISTRATION_OPEN=true     # false fecha o registro publico
 ```
 
 ### Frontend (.env)
@@ -442,11 +444,18 @@ VITE_API_URL=http://localhost:8080/api/v1
 
 Para deploy em produção:
 
-1. Altere `JWT_SECRET` para uma chave segura
-2. Configure `GIN_MODE=release`
-3. Use um banco de dados PostgreSQL gerenciado
-4. Configure HTTPS/SSL
-5. Use o docker-compose.yml ou deploy em Kubernetes
+1. Configure `GIN_MODE=release` — o backend recusa iniciar se `JWT_SECRET` estiver com valor inseguro (a checagem de `DB_PASSWORD` é dispensada quando `DATABASE_URL` está definida)
+2. Gere um `JWT_SECRET` forte: `openssl rand -base64 32`
+3. Use `DATABASE_URL` para conexão com Supabase Session Pooler (porta 5432, `sslmode=require`):
+   ```
+   DATABASE_URL=postgresql://postgres.[ref]:[password]@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+   ```
+   `DATABASE_URL` tem precedência sobre as variáveis `DB_*` individuais
+4. Configure `CORS_ORIGINS` com o domínio do frontend (ex: `https://seu-app.vercel.app`)
+5. Para fechar o registro público, defina `REGISTRATION_OPEN=false`
+6. Configure HTTPS/SSL no proxy reverso ou plataforma de deploy
+
+Veja `backend/.env.example` para o template completo com bloco de produção comentado.
 
 ## 🎯 Diferenciais Técnicos
 
