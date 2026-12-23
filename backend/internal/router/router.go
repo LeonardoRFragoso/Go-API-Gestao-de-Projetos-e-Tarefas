@@ -120,6 +120,7 @@ func (r *Router) Setup() *gin.Engine {
 			{
 				tasks.POST("", r.taskHandler.Create)
 				tasks.GET("/:id", r.taskHandler.GetByID)
+				tasks.GET("/:id/subtasks", r.taskHandler.ListSubtasks)
 				tasks.PUT("/:id", r.taskHandler.Update)
 				tasks.DELETE("/:id", r.taskHandler.Delete)
 				tasks.PUT("/:id/move", r.taskHandler.Move)
