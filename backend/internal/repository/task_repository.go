@@ -15,6 +15,11 @@ type TaskRepository interface {
 	Update(task *models.Task) error
 	Delete(id uuid.UUID) error
 	ListByList(listID uuid.UUID) ([]models.Task, error)
+	ListByParent(parentID uuid.UUID) ([]models.Task, error)
+	SubtaskProgress(parentIDs []uuid.UUID) (map[uuid.UUID]SubtaskProgress, error)
+	DetachSubtasks(parentID uuid.UUID) error
+	BoardIDOfTask(taskID uuid.UUID) (uuid.UUID, error)
+	BoardIDOfList(listID uuid.UUID) (uuid.UUID, error)
 	GetMaxPosition(listID uuid.UUID) (int, error)
 	UpdatePositions(listID uuid.UUID, positions map[uuid.UUID]int) error
 	MoveTask(taskID, newListID uuid.UUID, newPosition int) error
@@ -57,8 +62,17 @@ func (r *taskRepository) FindByIDWithDetails(id uuid.UUID) (*models.Task, error)
 			return db.Order("created_at DESC")
 		}).
 		Preload("Comments.User").
+		Preload("Subtasks", func(db *gorm.DB) *gorm.DB {
+			return db.Order("position ASC")
+		}).
+		Preload("Subtasks.Assignees").
+		Preload("Subtasks.Labels").
+		Preload("Subtasks.Creator").
 		First(&task, "id = ?", id).Error
 	if err != nil {
+		return nil, err
+	}
+	if err := FillSubtaskProgress(r.db, []*models.Task{&task}); err != nil {
 		return nil, err
 	}
 	return &task, nil
@@ -78,7 +92,139 @@ func (r *taskRepository) ListByList(listID uuid.UUID) ([]models.Task, error) {
 		Where("list_id = ?", listID).
 		Order("position ASC").
 		Find(&tasks).Error
+	if err != nil {
+		return nil, err
+	}
+	ptrs := make([]*models.Task, len(tasks))
+	for i := range tasks {
+		ptrs[i] = &tasks[i]
+	}
+	if err := FillSubtaskProgress(r.db, ptrs); err != nil {
+		return nil, err
+	}
+	return tasks, nil
+}
+
+func (r *taskRepository) ListByParent(parentID uuid.UUID) ([]models.Task, error) {
+	var tasks []models.Task
+	err := r.db.Preload("Assignees").Preload("Labels").Preload("Creator").
+		Where("parent_id = ?", parentID).
+		Order("position ASC").
+		Find(&tasks).Error
 	return tasks, err
+}
+
+// SubtaskProgress holds the done/total subtask counts of one parent task.
+type SubtaskProgress struct {
+	Total int
+	Done  int
+}
+
+type parentCountRow struct {
+	ParentID uuid.UUID
+	Total    int
+}
+
+// SubtaskProgress returns, for each given parent ID, how many subtasks it
+// has and how many of them are done (sitting in a list named in
+// models.DoneListNames). Parents without subtasks are absent from the map.
+func (r *taskRepository) SubtaskProgress(parentIDs []uuid.UUID) (map[uuid.UUID]SubtaskProgress, error) {
+	return subtaskProgress(r.db, parentIDs)
+}
+
+func subtaskProgress(db *gorm.DB, parentIDs []uuid.UUID) (map[uuid.UUID]SubtaskProgress, error) {
+	progress := make(map[uuid.UUID]SubtaskProgress, len(parentIDs))
+	if len(parentIDs) == 0 {
+		return progress, nil
+	}
+
+	var totals []parentCountRow
+	err := db.Model(&models.Task{}).
+		Select("parent_id, COUNT(*) as total").
+		Where("parent_id IN ?", parentIDs).
+		Group("parent_id").
+		Scan(&totals).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range totals {
+		p := progress[row.ParentID]
+		p.Total = row.Total
+		progress[row.ParentID] = p
+	}
+
+	var dones []parentCountRow
+	err = db.Model(&models.Task{}).
+		Select("tasks.parent_id as parent_id, COUNT(*) as total").
+		Joins("JOIN lists ON lists.id = tasks.list_id").
+		Where("tasks.parent_id IN ?", parentIDs).
+		Where("lists.name IN ?", models.DoneListNames).
+		Group("tasks.parent_id").
+		Scan(&dones).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range dones {
+		p := progress[row.ParentID]
+		p.Done = row.Total
+		progress[row.ParentID] = p
+	}
+
+	return progress, nil
+}
+
+// FillSubtaskProgress fills the transient SubtaskTotalCount/SubtaskDoneCount
+// fields of the given tasks with two grouped queries (no N+1).
+func FillSubtaskProgress(db *gorm.DB, tasks []*models.Task) error {
+	ids := make([]uuid.UUID, 0, len(tasks))
+	for _, t := range tasks {
+		if t != nil {
+			ids = append(ids, t.ID)
+		}
+	}
+	progress, err := subtaskProgress(db, ids)
+	if err != nil {
+		return err
+	}
+	for _, t := range tasks {
+		if t == nil {
+			continue
+		}
+		if p, ok := progress[t.ID]; ok {
+			t.SubtaskTotalCount = p.Total
+			t.SubtaskDoneCount = p.Done
+		}
+	}
+	return nil
+}
+
+// DetachSubtasks turns every subtask of the given parent into a top-level
+// task (parent_id = NULL). Used before deleting a parent so its subtasks
+// are not orphaned.
+func (r *taskRepository) DetachSubtasks(parentID uuid.UUID) error {
+	return r.db.Model(&models.Task{}).
+		Where("parent_id = ?", parentID).
+		Update("parent_id", nil).Error
+}
+
+func (r *taskRepository) BoardIDOfTask(taskID uuid.UUID) (uuid.UUID, error) {
+	var row struct {
+		BoardID uuid.UUID
+	}
+	err := r.db.Model(&models.Task{}).
+		Select("lists.board_id").
+		Joins("JOIN lists ON lists.id = tasks.list_id").
+		Where("tasks.id = ?", taskID).
+		Scan(&row).Error
+	return row.BoardID, err
+}
+
+func (r *taskRepository) BoardIDOfList(listID uuid.UUID) (uuid.UUID, error) {
+	var list models.List
+	if err := r.db.Select("board_id").First(&list, "id = ?", listID).Error; err != nil {
+		return uuid.Nil, err
+	}
+	return list.BoardID, nil
 }
 
 func (r *taskRepository) GetMaxPosition(listID uuid.UUID) (int, error) {

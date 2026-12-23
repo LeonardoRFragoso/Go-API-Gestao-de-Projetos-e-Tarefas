@@ -6,7 +6,7 @@ import { useTasksStore } from '@/stores/tasks'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'vue-toastification'
 import draggable from 'vuedraggable'
-import { ChevronLeft, Plus, X, Search } from 'lucide-vue-next'
+import { ChevronLeft, Plus, X, Search, ListChecks, ChevronDown, ChevronRight, CheckCircle2, Circle } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import TaskPriorityBadge from '@/components/ui/TaskPriorityBadge.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
@@ -25,6 +25,33 @@ const selectedTask = ref(null)
 const newTask = ref({ title: '', description: '', priority: 'medium', list_id: '' })
 const searchQuery = ref('')
 const filters = ref({})
+const subtasks = ref([])
+const subtasksOpen = ref(true)
+const newSubtaskTitle = ref('')
+
+// List names that mark a task as completed (mirrors the backend's
+// models.DoneListNames, used for subtask progress).
+const DONE_LIST_NAMES = ['Done', 'Concluído', 'Concluido', 'Feito']
+
+const listNameById = computed(() => {
+  const map = {}
+  for (const list of boardsStore.currentBoard?.lists || []) {
+    map[list.id] = list.name
+  }
+  return map
+})
+
+const isSubtaskDone = (sub) => DONE_LIST_NAMES.includes(listNameById.value[sub.list_id])
+const subtaskDoneCount = computed(() => subtasks.value.filter(isSubtaskDone).length)
+
+const doneList = computed(() =>
+  (boardsStore.currentBoard?.lists || []).find(list => DONE_LIST_NAMES.includes(list.name))
+)
+const firstList = computed(() => (boardsStore.currentBoard?.lists || [])[0])
+
+const loadSubtasks = async (taskId) => {
+  subtasks.value = await tasksStore.fetchSubtasks(taskId)
+}
 
 onMounted(async () => {
   await boardsStore.fetchBoard(route.params.id)
@@ -40,13 +67,16 @@ const filteredLists = computed(() => {
   
   return boardsStore.currentBoard.lists.map(list => ({
     ...list,
+    // The board shows top-level (principal) tasks only; subtasks live
+    // inside their parent (detail view) with a progress indicator.
     tasks: (list.tasks || []).filter(task => {
-      const matchesSearch = !searchQuery.value || 
+      if (task.parent_id) return false
+      const matchesSearch = !searchQuery.value ||
         task.title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
         task.description?.toLowerCase().includes(searchQuery.value.toLowerCase())
-      
+
       const matchesPriority = !filters.value.priority || task.priority === filters.value.priority
-      
+
       return matchesSearch && matchesPriority
     })
   }))
@@ -68,6 +98,37 @@ const handleCreateTask = async () => {
 
 const handleTaskClick = async (task) => {
   selectedTask.value = await tasksStore.fetchTask(task.id)
+  subtasks.value = []
+  newSubtaskTitle.value = ''
+  subtasksOpen.value = true
+  if (selectedTask.value && !selectedTask.value.parent_id) {
+    await loadSubtasks(task.id)
+  }
+}
+
+const handleCreateSubtask = async () => {
+  if (!selectedTask.value || !newSubtaskTitle.value.trim()) return
+  const created = await tasksStore.createTask({
+    title: newSubtaskTitle.value.trim(),
+    list_id: selectedTask.value.list_id,
+    parent_id: selectedTask.value.id,
+    priority: 'medium'
+  })
+  if (created) {
+    newSubtaskTitle.value = ''
+    await loadSubtasks(selectedTask.value.id)
+    await boardsStore.fetchBoard(route.params.id)
+  }
+}
+
+const toggleSubtaskDone = async (sub) => {
+  const target = isSubtaskDone(sub) ? firstList.value : doneList.value
+  if (!target) return
+  await tasksStore.moveTask(sub.id, target.id, 0)
+  if (selectedTask.value) {
+    await loadSubtasks(selectedTask.value.id)
+  }
+  await boardsStore.fetchBoard(route.params.id)
 }
 
 const closeTaskDetail = () => {
@@ -176,12 +237,24 @@ const onTaskMove = async (evt, listId) => {
                 <div class="flex items-center justify-between mt-3">
                   <TaskPriorityBadge :priority="task.priority" size="xs" />
                   <div v-if="task.assignees?.length" class="flex -space-x-1">
-                    <UserAvatar 
-                      v-for="assignee in task.assignees.slice(0, 3)" 
+                    <UserAvatar
+                      v-for="assignee in task.assignees.slice(0, 3)"
                       :key="assignee.id"
                       :user="assignee"
                       size="xs"
                     />
+                  </div>
+                </div>
+                <div v-if="task.subtask_total > 0" class="mt-3">
+                  <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                    <ListChecks :size="14" class="shrink-0" />
+                    <span>{{ task.subtask_done }}/{{ task.subtask_total }}</span>
+                    <div class="flex-1 h-1.5 bg-gray-200 dark:bg-dark-600 rounded-full overflow-hidden">
+                      <div
+                        class="h-full bg-green-500 rounded-full transition-all"
+                        :style="{ width: `${(task.subtask_done / task.subtask_total) * 100}%` }"
+                      ></div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -243,6 +316,54 @@ const onTaskMove = async (evt, listId) => {
             <option value="high">{{ t('tasks.priorities.high') }}</option>
             <option value="urgent">{{ t('tasks.priorities.urgent') }}</option>
           </select>
+        </div>
+        <div v-if="!selectedTask.parent_id" class="border-t border-gray-200 dark:border-dark-600 pt-4">
+          <button
+            type="button"
+            @click="subtasksOpen = !subtasksOpen"
+            class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            <ChevronDown v-if="subtasksOpen" :size="16" />
+            <ChevronRight v-else :size="16" />
+            {{ t('tasks.subtasks') }}
+            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">
+              {{ t('tasks.subtasksProgress', { done: subtaskDoneCount, total: subtasks.length }) }}
+            </span>
+          </button>
+          <div v-if="subtasksOpen" class="mt-3 space-y-2">
+            <p v-if="!subtasks.length" class="text-xs text-gray-500 dark:text-gray-400">{{ t('tasks.noSubtasks') }}</p>
+            <div
+              v-for="sub in subtasks"
+              :key="sub.id"
+              class="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-dark-700 hover:bg-gray-100 dark:hover:bg-dark-600 transition-colors"
+            >
+              <button type="button" @click="toggleSubtaskDone(sub)" class="shrink-0" :title="t('tasks.subtasks')">
+                <CheckCircle2 v-if="isSubtaskDone(sub)" :size="18" class="text-green-500" />
+                <Circle v-else :size="18" class="text-gray-400" />
+              </button>
+              <button
+                type="button"
+                @click="handleTaskClick(sub)"
+                class="flex-1 text-left text-sm text-gray-800 dark:text-gray-200 truncate"
+                :class="{ 'line-through text-gray-400 dark:text-gray-500': isSubtaskDone(sub) }"
+              >
+                {{ sub.title }}
+              </button>
+              <TaskPriorityBadge :priority="sub.priority" size="xs" />
+            </div>
+            <form @submit.prevent="handleCreateSubtask" class="flex gap-2 pt-1">
+              <input
+                v-model="newSubtaskTitle"
+                type="text"
+                class="input flex-1"
+                :placeholder="t('tasks.subtaskTitle')"
+              />
+              <button type="submit" class="btn-secondary flex items-center gap-1 whitespace-nowrap">
+                <Plus :size="14" />
+                {{ t('tasks.addSubtask') }}
+              </button>
+            </form>
+          </div>
         </div>
         <div class="flex justify-between pt-4">
           <button @click="handleDeleteTask(selectedTask.id)" class="btn-danger">{{ t('common.delete') }}</button>
