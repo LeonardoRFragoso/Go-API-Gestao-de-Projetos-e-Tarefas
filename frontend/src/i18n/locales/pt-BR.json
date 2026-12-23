@@ -181,6 +181,11 @@
     "deleteConfirm": "Tem certeza que deseja excluir esta tarefa?",
     "noTasks": "Nenhuma tarefa",
     "taskDetails": "Detalhes da Tarefa",
+    "subtasks": "Subtarefas",
+    "addSubtask": "Adicionar subtarefa",
+    "subtaskTitle": "Título da subtarefa",
+    "subtasksProgress": "{done} de {total} concluídas",
+    "noSubtasks": "Nenhuma subtarefa ainda",
     "priorities": {
       "low": "Baixa",
       "medium": "Média",

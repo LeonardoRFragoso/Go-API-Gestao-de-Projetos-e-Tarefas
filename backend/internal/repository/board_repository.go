@@ -52,6 +52,15 @@ func (r *boardRepository) FindByIDWithLists(id uuid.UUID) (*models.Board, error)
 	if err != nil {
 		return nil, err
 	}
+	var tasks []*models.Task
+	for li := range board.Lists {
+		for ti := range board.Lists[li].Tasks {
+			tasks = append(tasks, &board.Lists[li].Tasks[ti])
+		}
+	}
+	if err := FillSubtaskProgress(r.db, tasks); err != nil {
+		return nil, err
+	}
 	return &board, nil
 }
 

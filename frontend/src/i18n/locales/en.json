@@ -181,6 +181,11 @@
     "deleteConfirm": "Are you sure you want to delete this task?",
     "noTasks": "No tasks",
     "taskDetails": "Task Details",
+    "subtasks": "Subtasks",
+    "addSubtask": "Add subtask",
+    "subtaskTitle": "Subtask title",
+    "subtasksProgress": "{done} of {total} done",
+    "noSubtasks": "No subtasks yet",
     "priorities": {
       "low": "Low",
       "medium": "Medium",
