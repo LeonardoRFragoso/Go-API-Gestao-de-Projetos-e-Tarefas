@@ -32,6 +32,7 @@ type CreateTaskRequest struct {
 	Priority    string `json:"priority"`
 	DueDate     string `json:"due_date"`
 	ListID      string `json:"list_id" binding:"required"`
+	ParentID    string `json:"parent_id"`
 }
 
 type UpdateTaskRequest struct {
@@ -39,6 +40,10 @@ type UpdateTaskRequest struct {
 	Description string `json:"description"`
 	Priority    string `json:"priority"`
 	DueDate     string `json:"due_date"`
+	// ParentID is a pointer so "absent" (no change) can be told apart from
+	// an explicit value: a UUID attaches the task to that parent, an empty
+	// string detaches it (makes it a top-level task).
+	ParentID *string `json:"parent_id"`
 }
 
 type MoveTaskRequest struct {
@@ -105,13 +110,37 @@ func (h *TaskHandler) Create(c *gin.Context) {
 		dueDate = &parsed
 	}
 
-	task, err := h.taskService.Create(req.Title, req.Description, priority, dueDate, listID, userID.(uuid.UUID))
+	var parentID *uuid.UUID
+	if req.ParentID != "" {
+		parsed, err := uuid.Parse(req.ParentID)
+		if err != nil {
+			BadRequestResponse(c, "Invalid parent ID")
+			return
+		}
+		parentID = &parsed
+	}
+
+	task, err := h.taskService.Create(req.Title, req.Description, priority, dueDate, listID, userID.(uuid.UUID), parentID)
 	if err != nil {
-		InternalServerErrorResponse(c, err.Error())
+		handleParentError(c, err)
 		return
 	}
 
 	CreatedResponse(c, task.ToResponse())
+}
+
+// handleParentError maps subtask validation errors to HTTP responses.
+// Anything else falls through to a 500.
+func handleParentError(c *gin.Context, err error) {
+	switch err {
+	case service.ErrParentNotFound:
+		NotFoundResponse(c, "Parent task not found")
+	case service.ErrParentIsSubtask, service.ErrParentDifferentBoard,
+		service.ErrParentSelf, service.ErrHasSubtasks:
+		BadRequestResponse(c, err.Error())
+	default:
+		InternalServerErrorResponse(c, err.Error())
+	}
 }
 
 // @Summary Get task
@@ -179,7 +208,48 @@ func (h *TaskHandler) Update(c *gin.Context) {
 		dueDate = &parsed
 	}
 
-	task, err := h.taskService.Update(id, req.Title, req.Description, priority, dueDate)
+	parentSet := req.ParentID != nil
+	var parentID *uuid.UUID
+	if parentSet && *req.ParentID != "" {
+		parsed, err := uuid.Parse(*req.ParentID)
+		if err != nil {
+			BadRequestResponse(c, "Invalid parent ID")
+			return
+		}
+		parentID = &parsed
+	}
+
+	task, err := h.taskService.Update(id, req.Title, req.Description, priority, dueDate, parentSet, parentID)
+	if err != nil {
+		if err == service.ErrTaskNotFound {
+			NotFoundResponse(c, "Task not found")
+			return
+		}
+		handleParentError(c, err)
+		return
+	}
+
+	SuccessResponse(c, task.ToResponse())
+}
+
+// @Summary List subtasks
+// @Description List the subtasks of a task, ordered by position
+// @Tags tasks
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "Task ID"
+// @Success 200 {object} Response
+// @Failure 404 {object} Response
+// @Router /tasks/{id}/subtasks [get]
+func (h *TaskHandler) ListSubtasks(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		BadRequestResponse(c, "Invalid task ID")
+		return
+	}
+
+	subtasks, err := h.taskService.ListSubtasks(id)
 	if err != nil {
 		if err == service.ErrTaskNotFound {
 			NotFoundResponse(c, "Task not found")
@@ -189,7 +259,12 @@ func (h *TaskHandler) Update(c *gin.Context) {
 		return
 	}
 
-	SuccessResponse(c, task.ToResponse())
+	responses := make([]models.TaskResponse, 0, len(subtasks))
+	for i := range subtasks {
+		responses = append(responses, subtasks[i].ToResponse())
+	}
+
+	SuccessResponse(c, responses)
 }
 
 // @Summary Delete task
