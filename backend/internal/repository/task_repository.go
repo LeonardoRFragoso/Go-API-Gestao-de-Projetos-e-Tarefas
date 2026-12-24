@@ -340,11 +340,11 @@ func (r *taskRepository) GetTaskStatsByUser(userID uuid.UUID) (map[string]int, e
 
 	for _, r := range results {
 		switch r.ListName {
-		case "To Do", "A Fazer":
+		case "To Do", "A Fazer", "A fazer":
 			stats["todo"] += r.Count
-		case "In Progress", "Em Progresso", "Doing":
+		case "In Progress", "Em Progresso", "Doing", "Fazendo", "Revisao", "Em Revisao", "Revisão", "Em Revisão":
 			stats["in_progress"] += r.Count
-		case "Done", "Concluído", "Concluido":
+		case "Done", "Concluído", "Concluido", "Feito":
 			stats["done"] += r.Count
 		}
 	}
@@ -367,7 +367,7 @@ func (r *taskRepository) GetWeeklyCompletedTasks(userID uuid.UUID) ([]int, error
 			Joins("JOIN projects ON projects.id = boards.project_id").
 			Joins("JOIN project_members ON project_members.project_id = projects.id").
 			Where("(project_members.user_id = ? OR projects.owner_id = ?)", userID, userID).
-			Where("lists.name IN ?", []string{"Done", "Concluído", "Concluido"}).
+			Where("lists.name IN ?", []string{"Done", "Concluído", "Concluido", "Feito"}).
 			Where("tasks.updated_at >= ? AND tasks.updated_at < ?", startOfDay, endOfDay).
 			Count(&count).Error
 
