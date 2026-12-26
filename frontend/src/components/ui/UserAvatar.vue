@@ -46,14 +46,14 @@ const initials = computed(() => {
 const bgColor = computed(() => {
   if (!props.user?.id) return 'bg-gray-400'
   const colors = [
-    'bg-blue-500',
-    'bg-green-500',
-    'bg-yellow-500',
-    'bg-red-500',
-    'bg-purple-500',
-    'bg-pink-500',
-    'bg-indigo-500',
-    'bg-teal-500'
+    'bg-amber-500',
+    'bg-neutral-500',
+    'bg-amber-600',
+    'bg-neutral-600',
+    'bg-yellow-600',
+    'bg-amber-700',
+    'bg-neutral-400',
+    'bg-neutral-700'
   ]
   const index = props.user.id.charCodeAt(0) % colors.length
   return colors[index]
