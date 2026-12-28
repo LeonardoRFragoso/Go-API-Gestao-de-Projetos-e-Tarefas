@@ -50,6 +50,7 @@ func Migrate(db *gorm.DB) error {
 		&models.Label{},
 		&models.TaskLabel{},
 		&models.RefreshToken{},
+		&models.PasswordResetToken{},
 		&models.Team{},
 		&models.TeamMember{},
 		&models.TeamProject{},

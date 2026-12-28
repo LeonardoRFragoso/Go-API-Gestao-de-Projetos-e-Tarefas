@@ -9,16 +9,18 @@ import (
 )
 
 type AuthHandler struct {
-	authService      service.AuthService
-	userService      service.UserService
-	registrationOpen bool
+	authService          service.AuthService
+	userService          service.UserService
+	passwordResetService service.PasswordResetService
+	registrationOpen     bool
 }
 
-func NewAuthHandler(authService service.AuthService, userService service.UserService, registrationOpen bool) *AuthHandler {
+func NewAuthHandler(authService service.AuthService, userService service.UserService, passwordResetService service.PasswordResetService, registrationOpen bool) *AuthHandler {
 	return &AuthHandler{
-		authService:      authService,
-		userService:      userService,
-		registrationOpen: registrationOpen,
+		authService:          authService,
+		userService:          userService,
+		passwordResetService: passwordResetService,
+		registrationOpen:     registrationOpen,
 	}
 }
 
@@ -35,6 +37,15 @@ type LoginRequest struct {
 
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
+type ForgotPasswordRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+type ResetPasswordRequest struct {
+	Token       string `json:"token" binding:"required"`
+	NewPassword string `json:"new_password" binding:"required,min=6"`
 }
 
 // @Summary Register a new user
@@ -176,4 +187,62 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	}
 
 	SuccessResponse(c, user.ToResponse())
+}
+
+// @Summary Request a password reset
+// @Description Sends a password reset link by email when the account exists.
+// @Description The response is always the same, whether or not the email is registered.
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param request body ForgotPasswordRequest true "Account email"
+// @Success 200 {object} Response
+// @Failure 400 {object} Response
+// @Failure 429 {object} Response
+// @Router /auth/forgot-password [post]
+func (h *AuthHandler) ForgotPassword(c *gin.Context) {
+	var req ForgotPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		BadRequestResponse(c, err.Error())
+		return
+	}
+
+	// Uniform response: never reveal whether the email is registered.
+	_ = h.passwordResetService.RequestReset(req.Email)
+
+	MessageResponse(c, "If an account exists for this email, a password reset link has been sent.")
+}
+
+// @Summary Reset password with a token
+// @Description Sets a new password using the single-use token sent by email
+// @Tags auth
+// @Accept json
+// @Produce json
+// @Param request body ResetPasswordRequest true "Reset token and new password"
+// @Success 200 {object} Response
+// @Failure 400 {object} Response
+// @Failure 401 {object} Response
+// @Failure 429 {object} Response
+// @Router /auth/reset-password [post]
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
+	var req ResetPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		BadRequestResponse(c, err.Error())
+		return
+	}
+
+	if err := h.passwordResetService.ResetPassword(req.Token, req.NewPassword); err != nil {
+		if err == service.ErrTokenExpired {
+			UnauthorizedResponse(c, "Reset token has expired. Please request a new one.")
+			return
+		}
+		if err == service.ErrInvalidToken {
+			UnauthorizedResponse(c, "Invalid or already used reset token.")
+			return
+		}
+		InternalServerErrorResponse(c, err.Error())
+		return
+	}
+
+	MessageResponse(c, "Password has been reset successfully.")
 }
