@@ -16,15 +16,15 @@ const handleUpdate = async () => {
 </script>
 
 <template>
-  <div class="max-w-2xl">
-    <h1 class="text-2xl font-bold text-gray-900 mb-8">Meu Perfil</h1>
+  <div class="max-w-4xl">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-8">Meu Perfil</h1>
 
     <div class="card p-6">
       <form @submit.prevent="handleUpdate" class="space-y-6">
-        <div v-if="success" class="bg-green-50 text-green-600 p-3 rounded-lg text-sm">
+        <div v-if="success" class="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 p-3 rounded-lg text-sm">
           {{ success }}
         </div>
-        <div v-if="authStore.error" class="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
+        <div v-if="authStore.error" class="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm">
           {{ authStore.error }}
         </div>
 
@@ -33,7 +33,7 @@ const handleUpdate = async () => {
             {{ authStore.user?.name?.charAt(0)?.toUpperCase() || 'U' }}
           </div>
           <div>
-            <p class="font-medium text-gray-900">{{ authStore.user?.name }}</p>
+            <p class="font-medium text-gray-900 dark:text-white">{{ authStore.user?.name }}</p>
             <p class="text-sm text-gray-500">{{ authStore.user?.email }}</p>
           </div>
         </div>
@@ -41,13 +41,13 @@ const handleUpdate = async () => {
         <hr class="border-gray-200">
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nome</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nome</label>
           <input v-model="name" type="text" required class="input" />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-          <input :value="authStore.user?.email" type="email" disabled class="input bg-gray-50 cursor-not-allowed" />
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
+          <input :value="authStore.user?.email" type="email" disabled class="input bg-gray-50 dark:bg-dark-700 dark:text-gray-400 cursor-not-allowed" />
           <p class="text-xs text-gray-500 mt-1">O email não pode ser alterado</p>
         </div>
 

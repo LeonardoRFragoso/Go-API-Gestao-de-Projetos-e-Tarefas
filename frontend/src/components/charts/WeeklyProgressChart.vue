@@ -24,7 +24,9 @@ const days = computed(() => {
   for (let i = 6; i >= 0; i--) {
     const date = new Date(today)
     date.setDate(date.getDate() - i)
-    labels.push(date.toLocaleDateString(locale, { weekday: 'short' }))
+    // pt-BR short weekdays come with a trailing dot ("seg.", "ter."...)
+    // which crowds the axis; strip it so all 7 labels fit cleanly.
+    labels.push(date.toLocaleDateString(locale, { weekday: 'short' }).replace(/\.$/, ''))
   }
   return labels
 })
@@ -34,7 +36,7 @@ const chartData = computed(() => ({
   datasets: [{
     label: t('tasks.completedTasks') || 'Completed',
     data: props.data,
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#F59E0B',
     borderRadius: 6,
     borderSkipped: false,
     maxBarThickness: 32
@@ -49,10 +51,10 @@ const chartOptions = computed(() => ({
       display: false
     },
     tooltip: {
-      backgroundColor: settingsStore.darkMode ? '#1e293b' : '#ffffff',
-      titleColor: settingsStore.darkMode ? '#f1f5f9' : '#1f2937',
-      bodyColor: settingsStore.darkMode ? '#cbd5e1' : '#4b5563',
-      borderColor: settingsStore.darkMode ? '#334155' : '#e5e7eb',
+      backgroundColor: settingsStore.darkMode ? '#141414' : '#ffffff',
+      titleColor: settingsStore.darkMode ? '#f5f5f5' : '#1f2937',
+      bodyColor: settingsStore.darkMode ? '#d4d4d4' : '#4b5563',
+      borderColor: settingsStore.darkMode ? '#262626' : '#e5e7eb',
       borderWidth: 1,
       padding: 12,
       cornerRadius: 8
@@ -64,16 +66,22 @@ const chartOptions = computed(() => ({
         display: false
       },
       ticks: {
-        color: settingsStore.darkMode ? '#94a3b8' : '#6b7280'
+        color: settingsStore.darkMode ? '#a3a3a3' : '#6b7280',
+        autoSkip: false,
+        maxRotation: 0,
+        minRotation: 0,
+        font: {
+          size: 11
+        }
       }
     },
     y: {
       beginAtZero: true,
       grid: {
-        color: settingsStore.darkMode ? '#334155' : '#e5e7eb'
+        color: settingsStore.darkMode ? '#262626' : '#e5e7eb'
       },
       ticks: {
-        color: settingsStore.darkMode ? '#94a3b8' : '#6b7280',
+        color: settingsStore.darkMode ? '#a3a3a3' : '#6b7280',
         stepSize: 1
       }
     }

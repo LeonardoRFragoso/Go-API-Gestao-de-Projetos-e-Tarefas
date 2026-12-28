@@ -28,12 +28,14 @@ const getActivityIcon = (type) => {
 }
 
 const getActivityColor = (type) => {
+  // House palette (amber + neutrals); red stays only for deletion,
+  // which is a destructive/semantic signal, not a brand color.
   const colors = {
-    task_created: 'text-green-500 bg-green-100 dark:bg-green-900/30',
-    task_completed: 'text-blue-500 bg-blue-100 dark:bg-blue-900/30',
-    task_updated: 'text-yellow-500 bg-yellow-100 dark:bg-yellow-900/30',
+    task_created: 'text-primary-500 bg-primary-50 dark:bg-primary-900/20',
+    task_completed: 'text-primary-600 bg-primary-100 dark:bg-primary-900/30',
+    task_updated: 'text-gray-500 bg-gray-100 dark:bg-dark-700',
     task_deleted: 'text-red-500 bg-red-100 dark:bg-red-900/30',
-    task_moved: 'text-purple-500 bg-purple-100 dark:bg-purple-900/30'
+    task_moved: 'text-gray-600 bg-gray-200 dark:bg-dark-600'
   }
   return colors[type] || 'text-gray-500 bg-gray-100 dark:bg-gray-800'
 }

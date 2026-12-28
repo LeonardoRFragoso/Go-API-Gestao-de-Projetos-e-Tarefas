@@ -50,7 +50,7 @@ const bgColor = computed(() => {
     'bg-neutral-500',
     'bg-amber-600',
     'bg-neutral-600',
-    'bg-yellow-600',
+    'bg-amber-800',
     'bg-amber-700',
     'bg-neutral-400',
     'bg-neutral-700'

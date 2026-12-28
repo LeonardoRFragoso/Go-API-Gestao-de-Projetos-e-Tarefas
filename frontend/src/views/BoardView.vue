@@ -9,6 +9,7 @@ import draggable from 'vuedraggable'
 import { ChevronLeft, Plus, X, Search, ListChecks, ChevronDown, ChevronRight, CheckCircle2, Circle } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import TaskPriorityBadge from '@/components/ui/TaskPriorityBadge.vue'
+import DueDateBadge from '@/components/ui/DueDateBadge.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import SearchBar from '@/components/ui/SearchBar.vue'
 import FilterDropdown from '@/components/ui/FilterDropdown.vue'
@@ -62,6 +63,24 @@ const getColumnClass = (index) => {
   return classes[index] || 'kanban-column'
 }
 
+// Legacy imports stored metadata at the start of some descriptions
+// ("Categoria: X" / "Dono sugerido...: Y"). When the category matches
+// one of the task's labels — which render as chips on the card — strip
+// the dump so the card shows only the real description text.
+const cardDescription = (task) => {
+  let desc = (task.description || '').trim()
+  if (!desc) return ''
+  const labelNames = (task.labels || []).map(l => (l.name || '').toLowerCase())
+  const catMatch = desc.match(/^Categoria:\s*(.+?)(?=\s+Dono sugerido|\s*[.\n]|$)/i)
+  if (catMatch && labelNames.includes(catMatch[1].trim().toLowerCase())) {
+    let rest = desc.slice(catMatch[0].length)
+    const ownerMatch = rest.match(/^\s*Dono sugerido[^:]*:\s*.+?(?=[.\n]|$)/i)
+    if (ownerMatch) rest = rest.slice(ownerMatch[0].length)
+    desc = rest.replace(/^[\s.:;-]+/, '').trim()
+  }
+  return desc
+}
+
 const filteredLists = computed(() => {
   if (!boardsStore.currentBoard?.lists) return []
   
@@ -78,7 +97,7 @@ const filteredLists = computed(() => {
       const matchesPriority = !filters.value.priority || task.priority === filters.value.priority
 
       return matchesSearch && matchesPriority
-    })
+    }).map(task => ({ ...task, displayDescription: cardDescription(task) }))
   }))
 })
 
@@ -225,12 +244,22 @@ const onTaskMove = async (evt, listId) => {
                 class="task-card group animate-fade-in"
               >
                 <div class="flex items-start justify-between">
-                  <h4 class="font-medium text-gray-900 dark:text-white text-sm group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
+                  <h4 class="font-medium text-gray-900 dark:text-white text-sm">
                     {{ task.title }}
                   </h4>
                 </div>
-                <p v-if="task.description" class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
-                  {{ task.description }}
+                <div v-if="task.labels?.length" class="flex flex-wrap gap-1 mt-2">
+                  <span
+                    v-for="label in task.labels"
+                    :key="label.id"
+                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border"
+                    :style="{ backgroundColor: (label.color || '#737373') + '26', color: label.color || '#737373', borderColor: (label.color || '#737373') + '55' }"
+                  >
+                    {{ label.name }}
+                  </span>
+                </div>
+                <p v-if="task.displayDescription" class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
+                  {{ task.displayDescription }}
                 </p>
                 <div class="flex items-center justify-between mt-3">
                   <TaskPriorityBadge :priority="task.priority" size="xs" />
@@ -247,9 +276,9 @@ const onTaskMove = async (evt, listId) => {
                   <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                     <ListChecks :size="14" class="shrink-0" />
                     <span>{{ task.subtask_done }}/{{ task.subtask_total }}</span>
-                    <div class="flex-1 h-1.5 bg-gray-200 dark:bg-dark-600 rounded-full overflow-hidden">
+                    <div class="flex-1 h-1.5 bg-gray-200 dark:bg-dark-700 rounded-full overflow-hidden">
                       <div
-                        class="h-full bg-green-500 rounded-full transition-all"
+                        class="h-full bg-primary-500 rounded-full transition-all"
                         :style="{ width: `${(task.subtask_done / task.subtask_total) * 100}%` }"
                       ></div>
                     </div>
@@ -304,7 +333,39 @@ const onTaskMove = async (evt, listId) => {
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ t('tasks.taskDescription') }}</label>
-          <textarea v-model="selectedTask.description" rows="4" class="input"></textarea>
+          <textarea v-model="selectedTask.description" rows="7" class="input"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ t('tasks.column') }}</label>
+            <p class="text-sm text-gray-800 dark:text-gray-200">{{ listNameById[selectedTask.list_id] || '—' }}</p>
+          </div>
+          <div v-if="selectedTask.due_date">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ t('tasks.dueDate') }}</label>
+            <DueDateBadge :date="selectedTask.due_date" />
+          </div>
+          <div v-if="selectedTask.assignees?.length" class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ t('tasks.assignees') }}</label>
+            <div class="flex flex-wrap gap-x-3 gap-y-1.5">
+              <span v-for="assignee in selectedTask.assignees" :key="assignee.id" class="inline-flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200">
+                <UserAvatar :user="assignee" size="xs" />
+                {{ assignee.name }}
+              </span>
+            </div>
+          </div>
+          <div v-if="selectedTask.labels?.length" class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ t('tasks.labels') }}</label>
+            <div class="flex flex-wrap gap-1">
+              <span
+                v-for="label in selectedTask.labels"
+                :key="label.id"
+                class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border"
+                :style="{ backgroundColor: (label.color || '#737373') + '26', color: label.color || '#737373', borderColor: (label.color || '#737373') + '55' }"
+              >
+                {{ label.name }}
+              </span>
+            </div>
+          </div>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ t('tasks.priority') }}</label>
@@ -336,7 +397,7 @@ const onTaskMove = async (evt, listId) => {
               class="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 dark:bg-dark-700 hover:bg-gray-100 dark:hover:bg-dark-600 transition-colors"
             >
               <button type="button" @click="toggleSubtaskDone(sub)" class="shrink-0" :title="t('tasks.subtasks')">
-                <CheckCircle2 v-if="isSubtaskDone(sub)" :size="18" class="text-green-500" />
+                <CheckCircle2 v-if="isSubtaskDone(sub)" :size="18" class="text-primary-500" />
                 <Circle v-else :size="18" class="text-gray-400" />
               </button>
               <button

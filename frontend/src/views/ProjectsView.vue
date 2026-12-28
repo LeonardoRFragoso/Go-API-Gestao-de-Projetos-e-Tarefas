@@ -2,13 +2,14 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjectsStore } from '@/stores/projects'
+import { ENTITY_COLORS, DEFAULT_ENTITY_COLOR, displayColor } from '@/utils/entityColor'
 
 const { t } = useI18n()
 const projectsStore = useProjectsStore()
 const showModal = ref(false)
-const newProject = ref({ name: '', description: '', color: '#3B82F6' })
+const newProject = ref({ name: '', description: '', color: DEFAULT_ENTITY_COLOR })
 
-const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16']
+const colors = ENTITY_COLORS
 
 onMounted(() => {
   projectsStore.fetchProjects()
@@ -18,7 +19,7 @@ const handleCreate = async () => {
   const result = await projectsStore.createProject(newProject.value)
   if (result) {
     showModal.value = false
-    newProject.value = { name: '', description: '', color: '#3B82F6' }
+    newProject.value = { name: '', description: '', color: DEFAULT_ENTITY_COLOR }
   }
 }
 
@@ -58,15 +59,15 @@ const handleDelete = async (id) => {
         <RouterLink :to="`/projects/${project.id}`" class="block p-6">
           <div class="flex items-start justify-between">
             <div class="flex items-center">
-              <div class="w-4 h-4 rounded-full mr-3" :style="{ backgroundColor: project.color }"></div>
+              <div class="w-4 h-4 rounded-full mr-3" :style="{ backgroundColor: displayColor(project.color) }"></div>
               <h3 class="font-semibold text-gray-900 dark:text-white">{{ project.name }}</h3>
             </div>
           </div>
           <p v-if="project.description" class="mt-2 text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{{ project.description }}</p>
           <div class="mt-4 flex items-center text-sm text-gray-500 dark:text-gray-400">
-            <span>{{ project.board_count || 0 }} {{ t('projects.boards') }}</span>
+            <span>{{ project.board_count || 0 }} {{ (project.board_count || 0) === 1 ? t('projects.board') : t('projects.boards') }}</span>
             <span class="mx-2">•</span>
-            <span>{{ project.member_count || 1 }} {{ t('projects.members') }}</span>
+            <span>{{ project.member_count || 1 }} {{ (project.member_count || 1) === 1 ? t('projects.member') : t('projects.members') }}</span>
           </div>
         </RouterLink>
         <div class="px-6 py-3 bg-gray-50 dark:bg-dark-700 border-t border-gray-100 dark:border-dark-600 flex justify-end">
