@@ -65,6 +65,11 @@ onMounted(() => {
               <Lock :size="18" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input id="password" v-model="password" type="password" required class="input pl-10" placeholder="••••••••" />
             </div>
+            <div class="mt-2 text-right">
+              <RouterLink to="/forgot-password" class="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium">
+                {{ t("auth.forgotPassword") }}
+              </RouterLink>
+            </div>
           </div>
           <button type="submit" :disabled="authStore.loading" class="w-full btn-primary py-3">
             <span v-if="authStore.loading">{{ t('common.loading') }}</span>

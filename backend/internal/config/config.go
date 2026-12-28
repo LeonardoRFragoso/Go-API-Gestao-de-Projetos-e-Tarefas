@@ -15,6 +15,7 @@ type Config struct {
 	JWT          JWTConfig
 	CORS         CORSConfig
 	Registration RegistrationConfig
+	Mail         MailConfig
 }
 
 type ServerConfig struct {
@@ -44,6 +45,18 @@ type CORSConfig struct {
 
 type RegistrationConfig struct {
 	Open bool
+}
+
+type MailConfig struct {
+	// ResendAPIKey is the API key for the Resend email provider.
+	// When empty, password reset emails are written to the server log
+	// instead of being sent (local/dev fallback).
+	ResendAPIKey string
+	// From is the sender address for transactional email.
+	From string
+	// AppBaseURL is the public base URL of the frontend, used to build
+	// links sent by email (e.g. password reset).
+	AppBaseURL string
 }
 
 var insecureDefaults = map[string]string{
@@ -124,6 +137,11 @@ func Load() (*Config, error) {
 		},
 		Registration: RegistrationConfig{
 			Open: regOpen,
+		},
+		Mail: MailConfig{
+			ResendAPIKey: os.Getenv("RESEND_API_KEY"),
+			From:         getEnv("MAIL_FROM", "TaskFlow <contato@codeiro.com.br>"),
+			AppBaseURL:   getEnv("APP_BASE_URL", "https://tarefas.codeiro.com.br"),
 		},
 	}, nil
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/taskmanager/backend/internal/config"
 	"github.com/taskmanager/backend/internal/database"
 	"github.com/taskmanager/backend/internal/handler"
+	"github.com/taskmanager/backend/internal/mailer"
 	"github.com/taskmanager/backend/internal/repository"
 	"github.com/taskmanager/backend/internal/router"
 	"github.com/taskmanager/backend/internal/service"
@@ -31,6 +32,7 @@ func main() {
 
 	userRepo := repository.NewUserRepository(db)
 	tokenRepo := repository.NewTokenRepository(db)
+	passwordResetRepo := repository.NewPasswordResetRepository(db)
 	projectRepo := repository.NewProjectRepository(db)
 	boardRepo := repository.NewBoardRepository(db)
 	listRepo := repository.NewListRepository(db)
@@ -40,7 +42,16 @@ func main() {
 	teamRepo := repository.NewTeamRepository(db)
 	notificationRepo := repository.NewNotificationRepository(db)
 
+	var emailMailer mailer.Mailer
+	if cfg.Mail.ResendAPIKey != "" {
+		emailMailer = mailer.NewResendMailer(cfg.Mail.ResendAPIKey, cfg.Mail.From)
+	} else {
+		log.Println("WARNING: RESEND_API_KEY not set — password reset emails will be written to the log instead of sent")
+		emailMailer = &mailer.LogMailer{}
+	}
+
 	authService := service.NewAuthService(userRepo, tokenRepo, &cfg.JWT)
+	passwordResetService := service.NewPasswordResetService(userRepo, passwordResetRepo, tokenRepo, emailMailer, cfg.Mail.AppBaseURL)
 	userService := service.NewUserService(userRepo)
 	projectService := service.NewProjectService(projectRepo)
 	boardService := service.NewBoardService(boardRepo, listRepo)
@@ -51,7 +62,7 @@ func main() {
 	notificationService := service.NewNotificationService(notificationRepo)
 	teamService := service.NewTeamService(teamRepo, notificationService)
 
-	authHandler := handler.NewAuthHandler(authService, userService, cfg.Registration.Open)
+	authHandler := handler.NewAuthHandler(authService, userService, passwordResetService, cfg.Registration.Open)
 	userHandler := handler.NewUserHandler(userService)
 	projectHandler := handler.NewProjectHandler(projectService)
 	boardHandler := handler.NewBoardHandler(boardService, projectService)

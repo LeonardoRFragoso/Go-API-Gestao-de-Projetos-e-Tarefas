@@ -1,6 +1,8 @@
 package router
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/taskmanager/backend/internal/handler"
 	"github.com/taskmanager/backend/internal/middleware"
@@ -67,6 +69,8 @@ func (r *Router) Setup() *gin.Engine {
 			auth.POST("/register", r.authHandler.Register)
 			auth.POST("/login", r.authHandler.Login)
 			auth.POST("/refresh", r.authHandler.RefreshToken)
+			auth.POST("/forgot-password", middleware.RateLimitMiddleware(5, 15*time.Minute), r.authHandler.ForgotPassword)
+			auth.POST("/reset-password", middleware.RateLimitMiddleware(10, 15*time.Minute), r.authHandler.ResetPassword)
 		}
 
 		protected := api.Group("")
