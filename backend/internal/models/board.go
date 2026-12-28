@@ -39,9 +39,16 @@ type BoardResponse struct {
 }
 
 func (b *Board) ToResponse() BoardResponse {
+	// TaskCount mirrors what the board UI displays: top-level tasks only.
+	// Subtasks (ParentID != nil) live inside their parent and are not
+	// counted here, otherwise the count is inflated by the subtask volume.
 	taskCount := 0
 	for _, list := range b.Lists {
-		taskCount += len(list.Tasks)
+		for _, task := range list.Tasks {
+			if task.ParentID == nil {
+				taskCount++
+			}
+		}
 	}
 	return BoardResponse{
 		ID:          b.ID,

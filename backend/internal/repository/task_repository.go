@@ -324,13 +324,17 @@ func (r *taskRepository) GetTaskStatsByUser(userID uuid.UUID) (map[string]int, e
 
 	var results []Result
 
+	// Count the same universe the board displays: top-level tasks only
+	// (subtasks live inside their parent). DISTINCT guards against the
+	// project_members join multiplying rows for the same task.
 	err := r.db.Model(&models.Task{}).
-		Select("lists.name as list_name, COUNT(*) as count").
+		Select("lists.name as list_name, COUNT(DISTINCT tasks.id) as count").
 		Joins("JOIN lists ON lists.id = tasks.list_id").
 		Joins("JOIN boards ON boards.id = lists.board_id").
 		Joins("JOIN projects ON projects.id = boards.project_id").
 		Joins("JOIN project_members ON project_members.project_id = projects.id").
 		Where("project_members.user_id = ? OR projects.owner_id = ?", userID, userID).
+		Where("tasks.parent_id IS NULL").
 		Group("lists.name").
 		Scan(&results).Error
 
@@ -362,11 +366,13 @@ func (r *taskRepository) GetWeeklyCompletedTasks(userID uuid.UUID) ([]int, error
 
 		var count int64
 		err := r.db.Model(&models.Task{}).
+			Distinct("tasks.id").
 			Joins("JOIN lists ON lists.id = tasks.list_id").
 			Joins("JOIN boards ON boards.id = lists.board_id").
 			Joins("JOIN projects ON projects.id = boards.project_id").
 			Joins("JOIN project_members ON project_members.project_id = projects.id").
 			Where("(project_members.user_id = ? OR projects.owner_id = ?)", userID, userID).
+			Where("tasks.parent_id IS NULL").
 			Where("lists.name IN ?", []string{"Done", "Concluído", "Concluido", "Feito"}).
 			Where("tasks.updated_at >= ? AND tasks.updated_at < ?", startOfDay, endOfDay).
 			Count(&count).Error
