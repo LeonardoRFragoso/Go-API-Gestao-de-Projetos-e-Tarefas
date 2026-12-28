@@ -74,6 +74,6 @@ func (r *boardRepository) Delete(id uuid.UUID) error {
 
 func (r *boardRepository) ListByProject(projectID uuid.UUID) ([]models.Board, error) {
 	var boards []models.Board
-	err := r.db.Preload("Lists").Where("project_id = ?", projectID).Find(&boards).Error
+	err := r.db.Preload("Lists").Preload("Lists.Tasks").Where("project_id = ?", projectID).Find(&boards).Error
 	return boards, err
 }
