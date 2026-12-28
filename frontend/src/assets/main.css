@@ -50,7 +50,9 @@
   }
   
   .kanban-column {
-    @apply bg-gray-100 dark:bg-dark-800/50 rounded-xl p-4 min-h-[500px] w-80 flex-shrink-0 border border-gray-200 dark:border-dark-700;
+    @apply bg-gray-100 dark:bg-dark-800/50 rounded-xl p-4 min-h-[500px] border border-gray-200 dark:border-dark-700;
+    flex: 1 1 0%;
+    min-width: 200px;
   }
 
   .kanban-column-todo {

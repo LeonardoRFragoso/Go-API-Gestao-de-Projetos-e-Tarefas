@@ -169,14 +169,12 @@ const onTaskMove = async (evt, listId) => {
 </script>
 
 <template>
-  <div class="h-[calc(100vh-8rem)]">
-    <div v-if="boardsStore.loading" class="flex items-center justify-center py-12">
-      <div class="flex space-x-4">
-        <div v-for="i in 3" :key="i" class="w-80">
-          <SkeletonLoader type="title" class="mb-4" />
-          <SkeletonLoader type="card" />
-          <SkeletonLoader type="card" class="mt-3" />
-        </div>
+  <div class="flex flex-col h-[calc(100vh-8rem)]">
+    <div v-if="boardsStore.loading" class="flex gap-4 flex-1 min-h-0" aria-busy="true">
+      <div v-for="i in 4" :key="i" class="kanban-column" aria-hidden="true">
+        <SkeletonLoader type="title" class="mb-4" />
+        <SkeletonLoader type="card" />
+        <SkeletonLoader type="card" class="mt-3" />
       </div>
     </div>
 
@@ -199,7 +197,7 @@ const onTaskMove = async (evt, listId) => {
         </div>
       </div>
 
-      <div class="flex space-x-4 overflow-x-auto pb-4 h-full scrollbar-thin">
+      <div class="flex gap-4 overflow-x-auto pb-4 flex-1 min-h-0 min-w-0 scrollbar-thin">
         <div 
           v-for="(list, index) in filteredLists" 
           :key="list.id" 

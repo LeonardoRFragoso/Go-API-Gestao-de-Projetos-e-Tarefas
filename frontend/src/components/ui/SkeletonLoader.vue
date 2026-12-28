@@ -61,7 +61,7 @@ const getHeight = (type) => {
 }
 
 :global(.dark) .skeleton {
-  background: linear-gradient(90deg, #334155 25%, #475569 50%, #334155 75%);
+  background: linear-gradient(90deg, #141414 25%, #262626 50%, #141414 75%);
   background-size: 200% 100%;
 }
 

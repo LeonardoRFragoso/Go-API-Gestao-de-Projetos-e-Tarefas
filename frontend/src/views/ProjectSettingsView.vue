@@ -124,7 +124,7 @@ const isModified = computed(() => {
             </h2>
             <p class="text-gray-600 dark:text-gray-400 mb-4">{{ t('projects.membersDescription') }}</p>
             <RouterLink :to="`/projects/${route.params.id}/members`" class="btn-secondary">
-              {{ t('projects.managemembers') }}
+              {{ t('projects.manageMembers') }}
             </RouterLink>
           </div>
 
