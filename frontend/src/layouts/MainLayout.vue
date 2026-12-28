@@ -54,7 +54,7 @@ onMounted(() => {
 <template>
   <div class="min-h-screen bg-gray-50 dark:bg-dark-950 transition-colors duration-200">
     <nav class="bg-white dark:bg-dark-800 shadow-sm border-b border-gray-200 dark:border-dark-700 sticky top-0 z-40">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
           <div class="flex items-center">
             <MobileMenu />
@@ -152,7 +152,7 @@ onMounted(() => {
       </div>
     </nav>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8">
+    <main class="px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8">
       <RouterView v-slot="{ Component }">
         <Transition
           mode="out-in"
