@@ -209,6 +209,22 @@ func parseDatabaseURL(raw string) (DatabaseConfig, error) {
 
 	query := u.Query()
 
+	// libpq connection URIs also accept user/password as query-string
+	// keyword=value pairs (e.g. ?user=app&password=...), not only as URL
+	// userinfo — and database.Connect passes the raw URL straight to the
+	// driver, which honors that form. Falling back to the URL's own
+	// userinfo-only reading here would leave Database.Password empty for a
+	// valid, working connection string, making ValidateProduction reject a
+	// deployment that would otherwise connect fine.
+	if user == "" {
+		user = query.Get("user")
+	}
+	if password == "" {
+		password = query.Get("password")
+	}
+	query.Del("user")
+	query.Del("password")
+
 	sslMode := query.Get("sslmode")
 	if sslMode == "" {
 		sslMode = "require"
@@ -275,6 +291,13 @@ func getEnv(key, defaultValue string) string {
 	return defaultValue
 }
 
+// getEnvBool fails closed: an unset/empty variable uses defaultValue, but a
+// nonempty value that strconv.ParseBool cannot parse is treated as false
+// rather than silently falling back to defaultValue. For REGISTRATION_OPEN
+// this preserves the prior behavior (any value other than a recognized
+// "true" closed registration) — returning defaultValue (true) here would
+// silently reopen public registration on an existing deployment that was
+// relying on an unrecognized value such as "off" or "no" to keep it closed.
 func getEnvBool(key string, defaultValue bool) bool {
 	value := strings.TrimSpace(os.Getenv(key))
 	if value == "" {
@@ -282,7 +305,7 @@ func getEnvBool(key string, defaultValue bool) bool {
 	}
 	parsed, err := strconv.ParseBool(value)
 	if err != nil {
-		return defaultValue
+		return false
 	}
 	return parsed
 }

@@ -121,6 +121,35 @@ func TestParseDatabaseURL_SupabasePoolerStyleURL(t *testing.T) {
 	}
 }
 
+func TestParseDatabaseURL_ReadsCredentialsFromQueryStringWhenUserinfoAbsent(t *testing.T) {
+	db, err := parseDatabaseURL("postgres://db.example.com/app?user=app&password=real-password&sslmode=require")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if db.User != "app" {
+		t.Errorf("User = %q, want %q (from query string)", db.User, "app")
+	}
+	if db.Password != "real-password" {
+		t.Errorf("Password = %q, want %q (from query string)", db.Password, "real-password")
+	}
+	if _, ok := db.ExtraParams["user"]; ok {
+		t.Error("ExtraParams should not duplicate the query-string user")
+	}
+	if _, ok := db.ExtraParams["password"]; ok {
+		t.Error("ExtraParams should not duplicate the query-string password")
+	}
+}
+
+func TestParseDatabaseURL_UserinfoCredentialsTakePrecedenceOverQueryString(t *testing.T) {
+	db, err := parseDatabaseURL("postgres://user:pass@db.example.com/app?password=ignored-should-not-win")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if db.Password != "pass" {
+		t.Errorf("Password = %q, want userinfo password %q to take precedence", db.Password, "pass")
+	}
+}
+
 func TestParseDatabaseURL_DefaultsSSLModeToRequireWhenAbsent(t *testing.T) {
 	db, err := parseDatabaseURL("postgres://user:pass@db.example.com:5432/taskmanager")
 	if err != nil {
@@ -368,5 +397,19 @@ func TestLoad_RegistrationOpen_False(t *testing.T) {
 	}
 	if cfg.Registration.Open {
 		t.Error("expected REGISTRATION_OPEN=false to set Open=false")
+	}
+}
+
+func TestLoad_RegistrationOpen_FailsClosedOnUnrecognizedValue(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("REGISTRATION_OPEN", "off")
+	defer clearEnv(t)
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Registration.Open {
+		t.Error("expected an unparseable REGISTRATION_OPEN value (\"off\") to fail closed (Open=false), not silently reopen registration")
 	}
 }
