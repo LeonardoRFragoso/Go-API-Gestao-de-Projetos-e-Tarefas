@@ -2,14 +2,15 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTeamsStore } from '@/stores/teams'
+import { ENTITY_COLORS, DEFAULT_ENTITY_COLOR, displayColor } from '@/utils/entityColor'
 import { Users, Plus, Trash2, Settings } from 'lucide-vue-next'
 
 const { t } = useI18n()
 const teamsStore = useTeamsStore()
 const showModal = ref(false)
-const newTeam = ref({ name: '', description: '', color: '#8B5CF6' })
+const newTeam = ref({ name: '', description: '', color: DEFAULT_ENTITY_COLOR })
 
-const colors = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#06B6D4', '#84CC16']
+const colors = ENTITY_COLORS
 
 onMounted(() => {
   teamsStore.fetchTeams()
@@ -19,7 +20,7 @@ const handleCreate = async () => {
   const result = await teamsStore.createTeam(newTeam.value)
   if (result) {
     showModal.value = false
-    newTeam.value = { name: '', description: '', color: '#8B5CF6' }
+    newTeam.value = { name: '', description: '', color: DEFAULT_ENTITY_COLOR }
   }
 }
 
@@ -55,8 +56,8 @@ const handleDelete = async (id) => {
         <RouterLink :to="`/teams/${team.id}`" class="block p-6">
           <div class="flex items-start justify-between">
             <div class="flex items-center">
-              <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3" :style="{ backgroundColor: team.color + '20' }">
-                <Users :size="20" :style="{ color: team.color }" />
+              <div class="w-10 h-10 rounded-lg flex items-center justify-center mr-3" :style="{ backgroundColor: displayColor(team.color) + '20' }">
+                <Users :size="20" :style="{ color: displayColor(team.color) }" />
               </div>
               <div>
                 <h3 class="font-semibold text-gray-900 dark:text-white">{{ team.name }}</h3>
@@ -69,7 +70,7 @@ const handleDelete = async (id) => {
             <span>{{ team.project_count || 0 }} {{ t('teams.projects') }}</span>
           </div>
         </RouterLink>
-        <div class="px-6 py-3 bg-gray-50 dark:bg-dark-700 border-t border-gray-100 dark:border-dark-600 flex justify-end gap-2">
+        <div class="px-6 py-3 bg-gray-50 dark:bg-dark-900/40 border-t border-gray-100 dark:border-dark-600 flex justify-end gap-2">
           <RouterLink :to="`/teams/${team.id}/settings`" class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white flex items-center">
             <Settings :size="16" class="mr-1" />
             {{ t('teams.configure') }}

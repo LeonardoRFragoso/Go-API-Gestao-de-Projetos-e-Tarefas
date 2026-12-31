@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 export const useSettingsStore = defineStore('settings', () => {
-  const darkMode = ref(localStorage.getItem('darkMode') === 'true')
+  const darkMode = ref(localStorage.getItem('darkMode') !== 'false')
   const locale = ref(localStorage.getItem('locale') || 'pt-BR')
   const sidebarCollapsed = ref(localStorage.getItem('sidebarCollapsed') === 'true')
   const onboardingCompleted = ref(localStorage.getItem('onboardingCompleted') === 'true')

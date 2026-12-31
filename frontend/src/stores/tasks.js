@@ -21,6 +21,16 @@ export const useTasksStore = defineStore('tasks', () => {
     }
   }
 
+  async function fetchSubtasks(taskId) {
+    try {
+      const response = await api.get(`/tasks/${taskId}/subtasks`)
+      return response.data.data || []
+    } catch (err) {
+      error.value = err.response?.data?.error || 'Erro ao carregar subtarefas'
+      return []
+    }
+  }
+
   async function createTask(data) {
     loading.value = true
     try {
@@ -112,6 +122,7 @@ export const useTasksStore = defineStore('tasks', () => {
     loading,
     error,
     fetchTask,
+    fetchSubtasks,
     createTask,
     updateTask,
     deleteTask,

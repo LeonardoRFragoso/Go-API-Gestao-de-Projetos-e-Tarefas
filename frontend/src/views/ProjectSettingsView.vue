@@ -3,6 +3,7 @@ import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useProjectsStore } from '@/stores/projects'
+import { DEFAULT_ENTITY_COLOR } from '@/utils/entityColor'
 import { useToast } from 'vue-toastification'
 import { ArrowLeft, Save, Trash2, Users, Lock, AlertCircle } from 'lucide-vue-next'
 
@@ -16,7 +17,7 @@ const loading = ref(false)
 const formData = ref({
   name: '',
   description: '',
-  color: '#3B82F6'
+  color: DEFAULT_ENTITY_COLOR
 })
 
 const showDeleteConfirm = ref(false)
@@ -27,7 +28,7 @@ onMounted(async () => {
     formData.value = {
       name: projectsStore.currentProject.name,
       description: projectsStore.currentProject.description || '',
-      color: projectsStore.currentProject.color || '#3B82F6'
+      color: projectsStore.currentProject.color || DEFAULT_ENTITY_COLOR
     }
   }
 })
@@ -61,7 +62,7 @@ const handleDelete = async () => {
 const isModified = computed(() => {
   return formData.value.name !== projectsStore.currentProject?.name ||
          formData.value.description !== (projectsStore.currentProject?.description || '') ||
-         formData.value.color !== (projectsStore.currentProject?.color || '#3B82F6')
+         formData.value.color !== (projectsStore.currentProject?.color || DEFAULT_ENTITY_COLOR)
 })
 </script>
 
@@ -108,7 +109,7 @@ const isModified = computed(() => {
                 <button 
                   type="submit" 
                   :disabled="!isModified || loading"
-                  class="btn-primary flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="btn-primary flex items-center gap-2 disabled:cursor-not-allowed"
                 >
                   <Save :size="18" />
                   {{ t('common.save') }}
@@ -120,11 +121,11 @@ const isModified = computed(() => {
           <div class="card p-6">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
               <Users :size="20" />
-              {{ t('projects.members') }}
+              {{ t('projects.membersTitle') }}
             </h2>
             <p class="text-gray-600 dark:text-gray-400 mb-4">{{ t('projects.membersDescription') }}</p>
             <RouterLink :to="`/projects/${route.params.id}/members`" class="btn-secondary">
-              {{ t('projects.managemembers') }}
+              {{ t('projects.manageMembers') }}
             </RouterLink>
           </div>
 
@@ -158,9 +159,9 @@ const isModified = computed(() => {
             </div>
           </div>
 
-          <div class="card p-6 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
-            <h3 class="font-semibold text-blue-900 dark:text-blue-100 mb-2">{{ t('projects.tip') }}</h3>
-            <p class="text-sm text-blue-800 dark:text-blue-200">{{ t('projects.settingsTip') }}</p>
+          <div class="card p-6 bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-900">
+            <h3 class="font-semibold text-primary-900 dark:text-primary-100 mb-2">{{ t('projects.tip') }}</h3>
+            <p class="text-sm text-primary-800 dark:text-primary-200">{{ t('projects.settingsTip') }}</p>
           </div>
         </div>
       </div>

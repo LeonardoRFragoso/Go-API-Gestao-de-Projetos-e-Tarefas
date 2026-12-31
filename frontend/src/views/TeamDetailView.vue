@@ -2,6 +2,7 @@
 import { onMounted, ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTeamsStore } from '@/stores/teams'
+import { displayColor } from '@/utils/entityColor'
 import { useProjectsStore } from '@/stores/projects'
 import { Users, UserPlus, Folder, Trash2, Crown, Shield, User } from 'lucide-vue-next'
 
@@ -75,8 +76,8 @@ const handleRemoveProject = async (projectId) => {
         </RouterLink>
         <div class="flex items-center justify-between">
           <div class="flex items-center">
-            <div class="w-12 h-12 rounded-lg flex items-center justify-center mr-4" :style="{ backgroundColor: teamsStore.currentTeam.color + '20' }">
-              <Users :size="24" :style="{ color: teamsStore.currentTeam.color }" />
+            <div class="w-12 h-12 rounded-lg flex items-center justify-center mr-4" :style="{ backgroundColor: displayColor(teamsStore.currentTeam.color) + '20' }">
+              <Users :size="24" :style="{ color: displayColor(teamsStore.currentTeam.color) }" />
             </div>
             <div>
               <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ teamsStore.currentTeam.name }}</h1>
@@ -155,7 +156,7 @@ const handleRemoveProject = async (projectId) => {
             <div v-for="project in teamsStore.currentTeam.projects" :key="project.id" 
               class="p-4 flex items-center justify-between">
               <RouterLink :to="`/projects/${project.id}`" class="flex items-center hover:text-primary-600">
-                <div class="w-4 h-4 rounded-full mr-3" :style="{ backgroundColor: project.color }"></div>
+                <div class="w-4 h-4 rounded-full mr-3" :style="{ backgroundColor: displayColor(project.color) }"></div>
                 <span class="font-medium text-gray-900 dark:text-white">{{ project.name }}</span>
               </RouterLink>
               <button @click="handleRemoveProject(project.id)" class="text-red-600 hover:text-red-700 p-1">

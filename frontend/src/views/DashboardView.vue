@@ -8,6 +8,7 @@ import { Folder, CheckCircle, Clock, ChevronRight, Plus, TrendingUp, AlertCircle
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import TaskStatsChart from '@/components/charts/TaskStatsChart.vue'
 import WeeklyProgressChart from '@/components/charts/WeeklyProgressChart.vue'
+import { displayColor } from '@/utils/entityColor'
 
 const { t } = useI18n()
 const projectsStore = useProjectsStore()
@@ -23,38 +24,41 @@ onMounted(async () => {
 
 const recentProjects = computed(() => projectsStore.projects.slice(0, 5))
 
+// Stat cards stay inside the house palette (amber #F59E0B + neutrals):
+// completed is the amber highlight, in-progress a softer amber and
+// pending/projects neutral — no blue/green/yellow hues.
 const stats = computed(() => [
   {
     label: t('dashboard.projects'),
     value: statsStore.projectsCount || projectsStore.pagination.total || 0,
     icon: Folder,
     color: 'primary',
-    bgClass: 'bg-primary-100 dark:bg-primary-900/30',
+    bgClass: 'bg-gray-100 dark:bg-dark-700',
     textClass: 'text-primary-600 dark:text-primary-400'
   },
   {
     label: t('dashboard.completedTasks'),
     value: statsStore.taskStats.done || 0,
     icon: CheckCircle,
-    color: 'green',
-    bgClass: 'bg-green-100 dark:bg-green-900/30',
-    textClass: 'text-green-600 dark:text-green-400'
+    color: 'primary',
+    bgClass: 'bg-primary-100 dark:bg-primary-900/30',
+    textClass: 'text-primary-600 dark:text-primary-400'
   },
   {
     label: t('dashboard.inProgress'),
     value: statsStore.taskStats.in_progress || 0,
     icon: Clock,
-    color: 'yellow',
-    bgClass: 'bg-yellow-100 dark:bg-yellow-900/30',
-    textClass: 'text-yellow-600 dark:text-yellow-400'
+    color: 'primary',
+    bgClass: 'bg-primary-50 dark:bg-primary-900/20',
+    textClass: 'text-primary-500 dark:text-primary-300'
   },
   {
     label: t('dashboard.pendingTasks'),
     value: statsStore.taskStats.todo || 0,
     icon: AlertCircle,
-    color: 'blue',
-    bgClass: 'bg-blue-100 dark:bg-blue-900/30',
-    textClass: 'text-blue-600 dark:text-blue-400'
+    color: 'neutral',
+    bgClass: 'bg-gray-100 dark:bg-dark-700',
+    textClass: 'text-gray-500 dark:text-gray-300'
   }
 ])
 
@@ -90,7 +94,8 @@ const completionRate = computed(() => {
         </div>
         <div>
           <p class="text-sm text-gray-500 dark:text-gray-400">{{ stat.label }}</p>
-          <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ stat.value }}</p>
+          <SkeletonLoader v-if="statsStore.loading" type="title" width="56px" class="mt-1" />
+          <p v-else class="text-2xl font-bold text-gray-900 dark:text-white">{{ stat.value }}</p>
         </div>
       </div>
     </div>
@@ -101,7 +106,9 @@ const completionRate = computed(() => {
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('dashboard.taskStats') }}</h2>
           <BarChart3 :size="20" class="text-gray-400" />
         </div>
+        <SkeletonLoader v-if="statsStore.loading" type="card" height="192px" />
         <TaskStatsChart
+          v-else
           :todo="statsStore.taskStats.todo || 0"
           :in-progress="statsStore.taskStats.in_progress || 0"
           :done="statsStore.taskStats.done || 0"
@@ -111,17 +118,22 @@ const completionRate = computed(() => {
       <div class="card p-6 animate-slide-up" style="animation-delay: 400ms">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('dashboard.progress') }}</h2>
-          <Zap :size="20" class="text-yellow-500" />
+          <Zap :size="20" class="text-primary-500" />
         </div>
-        <div class="space-y-4">
+        <div v-if="statsStore.loading" class="space-y-3">
+          <SkeletonLoader type="text" width="70%" />
+          <SkeletonLoader type="text" width="55%" />
+          <SkeletonLoader type="text" width="65%" />
+        </div>
+        <div v-else class="space-y-4">
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('dashboard.completionRate') }}</span>
               <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ completionRate }}%</span>
             </div>
             <div class="w-full bg-gray-200 dark:bg-dark-700 rounded-full h-2">
-              <div 
-                class="bg-gradient-to-r from-green-400 to-green-600 h-2 rounded-full transition-all duration-500"
+              <div
+                class="bg-gradient-to-r from-primary-400 to-primary-600 h-2 rounded-full transition-all duration-500"
                 :style="{ width: completionRate + '%' }"
               />
             </div>
@@ -131,15 +143,15 @@ const completionRate = computed(() => {
             <div class="space-y-2">
               <div class="flex justify-between items-center text-sm">
                 <span class="text-gray-600 dark:text-gray-400">{{ t('dashboard.completed') }}</span>
-                <span class="font-semibold text-green-600 dark:text-green-400">{{ statsStore.taskStats.done || 0 }}</span>
+                <span class="font-semibold text-primary-600 dark:text-primary-400">{{ statsStore.taskStats.done || 0 }}</span>
               </div>
               <div class="flex justify-between items-center text-sm">
                 <span class="text-gray-600 dark:text-gray-400">{{ t('dashboard.inProgress') }}</span>
-                <span class="font-semibold text-yellow-600 dark:text-yellow-400">{{ statsStore.taskStats.in_progress || 0 }}</span>
+                <span class="font-semibold text-primary-500 dark:text-primary-300">{{ statsStore.taskStats.in_progress || 0 }}</span>
               </div>
               <div class="flex justify-between items-center text-sm">
                 <span class="text-gray-600 dark:text-gray-400">{{ t('dashboard.pending') }}</span>
-                <span class="font-semibold text-blue-600 dark:text-blue-400">{{ statsStore.taskStats.todo || 0 }}</span>
+                <span class="font-semibold text-gray-500 dark:text-gray-300">{{ statsStore.taskStats.todo || 0 }}</span>
               </div>
             </div>
           </div>
@@ -152,7 +164,8 @@ const completionRate = computed(() => {
         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('dashboard.weeklyProgress') }}</h2>
         <TrendingUp :size="20" class="text-gray-400" />
       </div>
-      <WeeklyProgressChart :data="statsStore.weeklyData" />
+      <SkeletonLoader v-if="statsStore.loading" type="card" height="192px" />
+      <WeeklyProgressChart v-else :data="statsStore.weeklyData" />
     </div>
 
     <div class="card animate-slide-up" style="animation-delay: 550ms">
@@ -205,12 +218,14 @@ const completionRate = computed(() => {
           >
             <div 
               class="w-3 h-3 rounded-full mr-3 ring-2 ring-white dark:ring-dark-800" 
-              :style="{ backgroundColor: project.color || '#3b82f6' }"
+              :style="{ backgroundColor: displayColor(project.color) }"
             />
             <div class="flex-1 min-w-0">
               <p class="font-medium text-gray-900 dark:text-white truncate">{{ project.name }}</p>
               <p class="text-sm text-gray-500 dark:text-gray-400">
-                {{ project.board_count || 0 }} {{ t('projects.boards', project.board_count || 0) }}
+                {{ project.board_count || 0 }} {{ (project.board_count || 0) === 1 ? t('projects.board') : t('projects.boards') }}
+                <span class="mx-1">&bull;</span>
+                {{ project.member_count || 1 }} {{ (project.member_count || 1) === 1 ? t('projects.member') : t('projects.members') }}
               </p>
             </div>
             <ChevronRight 

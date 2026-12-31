@@ -109,7 +109,7 @@ const getRoleDescription = (role) => {
             <div class="p-6 border-b border-gray-100 dark:border-dark-700 flex items-center justify-between">
               <h2 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <Users :size="20" />
-                {{ t('projects.members') }} ({{ members.length }})
+                {{ t('projects.membersTitle') }} ({{ members.length }})
               </h2>
               <button @click="showAddModal = true" class="btn-primary flex items-center gap-2">
                 <Plus :size="18" />
@@ -164,9 +164,9 @@ const getRoleDescription = (role) => {
             </div>
           </div>
 
-          <div class="card p-6 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
-            <h3 class="font-semibold text-blue-900 dark:text-blue-100 mb-2">{{ t('projects.tip') }}</h3>
-            <p class="text-sm text-blue-800 dark:text-blue-200">{{ t('projects.membersTip') }}</p>
+          <div class="card p-6 bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-900">
+            <h3 class="font-semibold text-primary-900 dark:text-primary-100 mb-2">{{ t('projects.tip') }}</h3>
+            <p class="text-sm text-primary-800 dark:text-primary-200">{{ t('projects.membersTip') }}</p>
           </div>
         </div>
       </div>

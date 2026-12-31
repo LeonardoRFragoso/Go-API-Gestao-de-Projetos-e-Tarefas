@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useProjectsStore } from '@/stores/projects'
 import { useBoardsStore } from '@/stores/boards'
+import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
+import { displayColor } from '@/utils/entityColor'
 import { Users, Settings, MoreVertical, Plus, ArrowLeft, Grid3x3, Zap } from 'lucide-vue-next'
 
 const { t } = useI18n()
@@ -65,7 +67,7 @@ const totalMembers = computed(() => {
         
         <div class="flex items-center justify-between mb-6">
           <div class="flex items-center gap-3">
-            <div class="w-6 h-6 rounded-lg" :style="{ backgroundColor: projectsStore.currentProject.color }"></div>
+            <div class="w-6 h-6 rounded-lg" :style="{ backgroundColor: displayColor(projectsStore.currentProject.color) }"></div>
             <div>
               <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ projectsStore.currentProject.name }}</h1>
               <p v-if="projectsStore.currentProject.description" class="text-gray-600 dark:text-gray-400 mt-1">
@@ -86,30 +88,33 @@ const totalMembers = computed(() => {
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="card p-4 flex items-center gap-4">
-            <div class="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-              <Grid3x3 :size="20" class="text-blue-600 dark:text-blue-400" />
+            <div class="p-3 bg-primary-100 dark:bg-primary-900/30 rounded-lg">
+              <Grid3x3 :size="20" class="text-primary-600 dark:text-primary-400" />
             </div>
             <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('projects.boards') }}</p>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalBoards }}</p>
+              <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('boards.boards') }}</p>
+              <SkeletonLoader v-if="boardsStore.loading || projectsStore.loading" type="title" width="48px" class="mt-1" />
+              <p v-else class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalBoards }}</p>
             </div>
           </div>
           <div class="card p-4 flex items-center gap-4">
-            <div class="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
-              <Zap :size="20" class="text-green-600 dark:text-green-400" />
+            <div class="p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+              <Zap :size="20" class="text-primary-500 dark:text-primary-300" />
             </div>
             <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('projects.tasks') }}</p>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalTasks }}</p>
+              <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('tasks.title') }}</p>
+              <SkeletonLoader v-if="boardsStore.loading || projectsStore.loading" type="title" width="48px" class="mt-1" />
+              <p v-else class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalTasks }}</p>
             </div>
           </div>
           <div class="card p-4 flex items-center gap-4">
-            <div class="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-              <Users :size="20" class="text-purple-600 dark:text-purple-400" />
+            <div class="p-3 bg-gray-100 dark:bg-dark-700 rounded-lg">
+              <Users :size="20" class="text-gray-500 dark:text-gray-300" />
             </div>
             <div>
-              <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('projects.members') }}</p>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalMembers }}</p>
+              <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('projects.membersTitle') }}</p>
+              <SkeletonLoader v-if="boardsStore.loading || projectsStore.loading" type="title" width="48px" class="mt-1" />
+              <p v-else class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalMembers }}</p>
             </div>
           </div>
         </div>

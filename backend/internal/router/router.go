@@ -1,6 +1,8 @@
 package router
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/taskmanager/backend/internal/handler"
 	"github.com/taskmanager/backend/internal/middleware"
@@ -70,6 +72,8 @@ func (r *Router) Setup() *gin.Engine {
 			auth.POST("/register", middleware.RegistrationGate(r.registrationOpen), r.authHandler.Register)
 			auth.POST("/login", r.authHandler.Login)
 			auth.POST("/refresh", r.authHandler.RefreshToken)
+			auth.POST("/forgot-password", middleware.RateLimitMiddleware(5, 15*time.Minute), r.authHandler.ForgotPassword)
+			auth.POST("/reset-password", middleware.RateLimitMiddleware(10, 15*time.Minute), r.authHandler.ResetPassword)
 		}
 
 		protected := api.Group("")
@@ -123,6 +127,7 @@ func (r *Router) Setup() *gin.Engine {
 			{
 				tasks.POST("", r.taskHandler.Create)
 				tasks.GET("/:id", r.taskHandler.GetByID)
+				tasks.GET("/:id/subtasks", r.taskHandler.ListSubtasks)
 				tasks.PUT("/:id", r.taskHandler.Update)
 				tasks.DELETE("/:id", r.taskHandler.Delete)
 				tasks.PUT("/:id/move", r.taskHandler.Move)

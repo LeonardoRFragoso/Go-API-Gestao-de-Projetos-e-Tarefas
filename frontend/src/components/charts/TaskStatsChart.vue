@@ -27,9 +27,9 @@ const chartData = computed(() => ({
   datasets: [{
     data: [props.todo, props.inProgress, props.done],
     backgroundColor: [
-      '#94a3b8',
-      '#3b82f6',
-      '#22c55e'
+      '#525252',
+      '#F59E0B',
+      '#D97706'
     ],
     borderWidth: 0,
     hoverOffset: 4
@@ -45,10 +45,10 @@ const chartOptions = computed(() => ({
       display: false
     },
     tooltip: {
-      backgroundColor: settingsStore.darkMode ? '#1e293b' : '#ffffff',
-      titleColor: settingsStore.darkMode ? '#f1f5f9' : '#1f2937',
-      bodyColor: settingsStore.darkMode ? '#cbd5e1' : '#4b5563',
-      borderColor: settingsStore.darkMode ? '#334155' : '#e5e7eb',
+      backgroundColor: settingsStore.darkMode ? '#141414' : '#ffffff',
+      titleColor: settingsStore.darkMode ? '#f5f5f5' : '#1f2937',
+      bodyColor: settingsStore.darkMode ? '#d4d4d4' : '#4b5563',
+      borderColor: settingsStore.darkMode ? '#262626' : '#e5e7eb',
       borderWidth: 1,
       padding: 12,
       cornerRadius: 8,
@@ -75,15 +75,15 @@ const chartOptions = computed(() => ({
     </div>
     <div v-if="total > 0" class="flex justify-center gap-4 mt-4">
       <div class="flex items-center gap-2">
-        <div class="w-3 h-3 rounded-full bg-gray-400"></div>
+        <div class="w-3 h-3 rounded-full bg-neutral-500"></div>
         <span class="text-xs text-gray-600 dark:text-gray-400">{{ t('lists.todo') }} ({{ todo }})</span>
       </div>
       <div class="flex items-center gap-2">
-        <div class="w-3 h-3 rounded-full bg-blue-500"></div>
+        <div class="w-3 h-3 rounded-full bg-primary-500"></div>
         <span class="text-xs text-gray-600 dark:text-gray-400">{{ t('lists.inProgress') }} ({{ inProgress }})</span>
       </div>
       <div class="flex items-center gap-2">
-        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+        <div class="w-3 h-3 rounded-full bg-primary-600"></div>
         <span class="text-xs text-gray-600 dark:text-gray-400">{{ t('lists.done') }} ({{ done }})</span>
       </div>
     </div>

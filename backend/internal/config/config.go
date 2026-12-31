@@ -12,11 +12,13 @@ import (
 )
 
 type Config struct {
-	Server   ServerConfig
-	Database DatabaseConfig
-	JWT      JWTConfig
-	CORS     CORSConfig
-	Auth     AuthConfig
+	Server       ServerConfig
+	Database     DatabaseConfig
+	JWT          JWTConfig
+	CORS         CORSConfig
+	Registration RegistrationConfig
+	Mail         MailConfig
+	Auth         AuthConfig
 }
 
 type ServerConfig struct {
@@ -31,6 +33,9 @@ type DatabaseConfig struct {
 	Password string
 	DBName   string
 	SSLMode  string
+	// DatabaseURL is the raw connection string from the environment;
+	// when set it takes precedence over the discrete fields (database.Connect).
+	DatabaseURL string
 	// ExtraParams carries every DATABASE_URL query parameter other than
 	// sslmode (e.g. sslrootcert, sslcert, sslkey, connect_timeout) through
 	// to the driver's DSN unchanged, so a verify-full connection pointed at
@@ -48,12 +53,30 @@ type CORSConfig struct {
 	Origins string
 }
 
+type RegistrationConfig struct {
+	Open bool
+}
+
+type MailConfig struct {
+	// ResendAPIKey is the API key for the Resend email provider.
+	// When empty, password reset emails are written to the server log
+	// instead of being sent (local/dev fallback).
+	ResendAPIKey string
+	// From is the sender address for transactional email.
+	From string
+	// AppBaseURL is the public base URL of the frontend, used to build
+	// links sent by email (e.g. password reset).
+	AppBaseURL string
+}
+
 // AuthConfig holds behavior flags unrelated to credential material.
 type AuthConfig struct {
 	// RegistrationOpen gates POST /auth/register. Default true (local/dev
 	// convenience); operators close it (false) once the production team
 	// accounts are created, so the board does not stay open to anyone who
-	// finds the URL.
+	// finds the URL. It always carries the same parsed value as
+	// Registration.Open: Load feeds both from the single REGISTRATION_OPEN
+	// parse, so the two can never diverge.
 	RegistrationOpen bool
 }
 
@@ -87,7 +110,9 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
-	return &Config{
+	registrationOpen := getEnvBool("REGISTRATION_OPEN", true)
+
+	cfg := &Config{
 		Server: ServerConfig{
 			Port:    getEnv("PORT", "8080"),
 			GinMode: getEnv("GIN_MODE", "debug"),
@@ -101,10 +126,24 @@ func Load() (*Config, error) {
 		CORS: CORSConfig{
 			Origins: getEnv("CORS_ORIGINS", "http://localhost:5173"),
 		},
-		Auth: AuthConfig{
-			RegistrationOpen: getEnvBool("REGISTRATION_OPEN", true),
+		Registration: RegistrationConfig{
+			Open: registrationOpen,
 		},
-	}, nil
+		Mail: MailConfig{
+			ResendAPIKey: os.Getenv("RESEND_API_KEY"),
+			From:         getEnv("MAIL_FROM", "TaskFlow <contato@codeiro.com.br>"),
+			AppBaseURL:   getEnv("APP_BASE_URL", "https://tarefas.codeiro.com.br"),
+		},
+		Auth: AuthConfig{
+			RegistrationOpen: registrationOpen,
+		},
+	}
+
+	if err := cfg.ValidateProduction(); err != nil {
+		return nil, err
+	}
+
+	return cfg, nil
 }
 
 // loadDatabaseConfig builds the database connection settings. DATABASE_URL,
@@ -125,7 +164,12 @@ func loadDatabaseConfig() (DatabaseConfig, error) {
 		}, nil
 	}
 
-	return parseDatabaseURL(raw)
+	db, err := parseDatabaseURL(raw)
+	if err != nil {
+		return DatabaseConfig{}, err
+	}
+	db.DatabaseURL = raw
+	return db, nil
 }
 
 // parseDatabaseURL parses a postgres://user:password@host:port/dbname?sslmode=...

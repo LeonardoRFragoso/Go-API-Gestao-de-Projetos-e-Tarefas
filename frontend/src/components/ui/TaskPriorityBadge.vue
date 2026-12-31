@@ -22,25 +22,28 @@ const props = defineProps({
   }
 })
 
+// Priority ramp inside the house palette (amber #F59E0B + neutrals):
+// low/medium stay neutral-to-amber-tinted, high is a stronger amber
+// tint and urgent is solid amber — no blue/orange/red hues.
 const config = {
   low: {
-    bg: 'bg-gray-100 dark:bg-gray-800',
+    bg: 'bg-gray-100 dark:bg-dark-700',
     text: 'text-gray-600 dark:text-gray-400',
     icon: ArrowDown
   },
   medium: {
-    bg: 'bg-blue-100 dark:bg-blue-900/30',
-    text: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-primary-50 dark:bg-primary-900/20',
+    text: 'text-primary-700 dark:text-primary-300',
     icon: Minus
   },
   high: {
-    bg: 'bg-orange-100 dark:bg-orange-900/30',
-    text: 'text-orange-600 dark:text-orange-400',
+    bg: 'bg-primary-100 dark:bg-primary-900/40',
+    text: 'text-primary-800 dark:text-primary-200',
     icon: ArrowUp
   },
   urgent: {
-    bg: 'bg-red-100 dark:bg-red-900/30',
-    text: 'text-red-600 dark:text-red-400',
+    bg: 'bg-primary-600',
+    text: 'text-white',
     icon: AlertCircle
   }
 }

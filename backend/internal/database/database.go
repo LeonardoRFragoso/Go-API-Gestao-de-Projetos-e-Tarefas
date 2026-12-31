@@ -14,12 +14,26 @@ import (
 )
 
 func Connect(cfg *config.DatabaseConfig) (*gorm.DB, error) {
-	dsn := fmt.Sprintf(
-		"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=America/Sao_Paulo",
-		escapeDSNValue(cfg.Host), escapeDSNValue(cfg.User), escapeDSNValue(cfg.Password),
-		escapeDSNValue(cfg.DBName), escapeDSNValue(cfg.Port), escapeDSNValue(cfg.SSLMode),
-	)
-	dsn += extraParamsDSNFragment(cfg.ExtraParams)
+	var dsn string
+
+	if cfg.DatabaseURL != "" {
+		// The raw connection string goes to the driver as-is, so every
+		// query parameter it carries is preserved — except that an absent
+		// sslmode defaults to "require": a connection string is the shape
+		// hosted providers hand out, and silently falling back to a weaker
+		// mode would be the unsafe default for it (see
+		// config.parseDatabaseURL, which applies the same default to the
+		// parsed fields).
+		dsn = withDefaultSSLMode(cfg.DatabaseURL)
+		log.Println("Using DATABASE_URL for connection")
+	} else {
+		dsn = fmt.Sprintf(
+			"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
+			escapeDSNValue(cfg.Host), escapeDSNValue(cfg.User), escapeDSNValue(cfg.Password),
+			escapeDSNValue(cfg.DBName), escapeDSNValue(cfg.Port), escapeDSNValue(cfg.SSLMode),
+		)
+		dsn += extraParamsDSNFragment(cfg.ExtraParams)
+	}
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
@@ -30,6 +44,19 @@ func Connect(cfg *config.DatabaseConfig) (*gorm.DB, error) {
 
 	log.Println("Database connected successfully")
 	return db, nil
+}
+
+// withDefaultSSLMode appends sslmode=require to a connection URL that does
+// not already carry an sslmode parameter.
+func withDefaultSSLMode(rawURL string) string {
+	if strings.Contains(rawURL, "sslmode=") {
+		return rawURL
+	}
+	sep := "?"
+	if strings.Contains(rawURL, "?") {
+		sep = "&"
+	}
+	return rawURL + sep + "sslmode=require"
 }
 
 // escapeDSNValue quotes a libpq keyword/value DSN field when it is empty or
@@ -97,6 +124,7 @@ func Migrate(db *gorm.DB) error {
 		&models.Label{},
 		&models.TaskLabel{},
 		&models.RefreshToken{},
+		&models.PasswordResetToken{},
 		&models.Team{},
 		&models.TeamMember{},
 		&models.TeamProject{},

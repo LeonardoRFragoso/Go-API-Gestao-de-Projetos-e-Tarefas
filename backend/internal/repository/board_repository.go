@@ -52,6 +52,15 @@ func (r *boardRepository) FindByIDWithLists(id uuid.UUID) (*models.Board, error)
 	if err != nil {
 		return nil, err
 	}
+	var tasks []*models.Task
+	for li := range board.Lists {
+		for ti := range board.Lists[li].Tasks {
+			tasks = append(tasks, &board.Lists[li].Tasks[ti])
+		}
+	}
+	if err := FillSubtaskProgress(r.db, tasks); err != nil {
+		return nil, err
+	}
 	return &board, nil
 }
 
@@ -65,6 +74,6 @@ func (r *boardRepository) Delete(id uuid.UUID) error {
 
 func (r *boardRepository) ListByProject(projectID uuid.UUID) ([]models.Board, error) {
 	var boards []models.Board
-	err := r.db.Preload("Lists").Where("project_id = ?", projectID).Find(&boards).Error
+	err := r.db.Preload("Lists").Preload("Lists.Tasks").Where("project_id = ?", projectID).Find(&boards).Error
 	return boards, err
 }

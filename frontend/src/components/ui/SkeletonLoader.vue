@@ -60,13 +60,19 @@ const getHeight = (type) => {
   animation: shimmer 1.5s infinite;
 }
 
-:global(.dark) .skeleton {
-  background: linear-gradient(90deg, #334155 25%, #475569 50%, #334155 75%);
-  background-size: 200% 100%;
-}
-
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+</style>
+
+<!-- Plain (unscoped) block on purpose: the scoped compiler mangles
+     `:global(.dark) .skeleton` and drops the `.skeleton` part of the
+     selector in the production bundle, so the dark shimmer never
+     matched. A global block is emitted verbatim. -->
+<style>
+.dark .skeleton {
+  background: linear-gradient(90deg, #141414 25%, #262626 50%, #141414 75%);
+  background-size: 200% 100%;
 }
 </style>

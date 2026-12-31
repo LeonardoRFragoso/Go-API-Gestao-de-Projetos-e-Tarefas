@@ -52,6 +52,34 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function forgotPassword(email) {
+    loading.value = true
+    error.value = null
+    try {
+      await api.post("/auth/forgot-password", { email })
+      return true
+    } catch (err) {
+      error.value = err.response?.data?.error || "Erro ao solicitar redefinição de senha"
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function resetPassword(token, newPassword) {
+    loading.value = true
+    error.value = null
+    try {
+      await api.post("/auth/reset-password", { token, new_password: newPassword })
+      return true
+    } catch (err) {
+      error.value = err.response?.data?.error || "Erro ao redefinir a senha"
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function logout() {
     try {
       await api.post('/auth/logout')
@@ -88,6 +116,8 @@ export const useAuthStore = defineStore('auth', () => {
     checkAuth,
     login,
     register,
+    forgotPassword,
+    resetPassword,
     logout,
     updateProfile
   }

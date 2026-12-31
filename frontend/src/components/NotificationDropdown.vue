@@ -61,31 +61,33 @@ const getNotificationIcon = (type) => {
 }
 
 const getNotificationColor = (type) => {
+  // House palette (amber + neutrals); red stays only for overdue,
+  // a semantic urgency signal.
   const colorMap = {
-    task_assigned: 'text-blue-600 dark:text-blue-400',
-    task_unassigned: 'text-blue-600 dark:text-blue-400',
-    task_updated: 'text-yellow-600 dark:text-yellow-400',
-    task_comment: 'text-green-600 dark:text-green-400',
-    task_due_soon: 'text-orange-600 dark:text-orange-400',
+    task_assigned: 'text-primary-600 dark:text-primary-400',
+    task_unassigned: 'text-gray-600 dark:text-gray-400',
+    task_updated: 'text-primary-500 dark:text-primary-300',
+    task_comment: 'text-gray-600 dark:text-gray-300',
+    task_due_soon: 'text-primary-700 dark:text-primary-300',
     task_overdue: 'text-red-600 dark:text-red-400',
-    project_invite: 'text-purple-600 dark:text-purple-400',
-    team_invite: 'text-purple-600 dark:text-purple-400',
-    mention: 'text-green-600 dark:text-green-400'
+    project_invite: 'text-primary-600 dark:text-primary-400',
+    team_invite: 'text-gray-600 dark:text-gray-300',
+    mention: 'text-primary-500 dark:text-primary-300'
   }
   return colorMap[type] || 'text-gray-600 dark:text-gray-400'
 }
 
 const getNotificationBg = (type) => {
   const bgMap = {
-    task_assigned: 'bg-blue-100 dark:bg-blue-900/30',
-    task_unassigned: 'bg-blue-100 dark:bg-blue-900/30',
-    task_updated: 'bg-yellow-100 dark:bg-yellow-900/30',
-    task_comment: 'bg-green-100 dark:bg-green-900/30',
-    task_due_soon: 'bg-orange-100 dark:bg-orange-900/30',
+    task_assigned: 'bg-primary-100 dark:bg-primary-900/30',
+    task_unassigned: 'bg-gray-100 dark:bg-dark-700',
+    task_updated: 'bg-primary-50 dark:bg-primary-900/20',
+    task_comment: 'bg-gray-100 dark:bg-dark-700',
+    task_due_soon: 'bg-primary-100 dark:bg-primary-900/40',
     task_overdue: 'bg-red-100 dark:bg-red-900/30',
-    project_invite: 'bg-purple-100 dark:bg-purple-900/30',
-    team_invite: 'bg-purple-100 dark:bg-purple-900/30',
-    mention: 'bg-green-100 dark:bg-green-900/30'
+    project_invite: 'bg-primary-100 dark:bg-primary-900/30',
+    team_invite: 'bg-gray-100 dark:bg-dark-700',
+    mention: 'bg-primary-50 dark:bg-primary-900/20'
   }
   return bgMap[type] || 'bg-gray-100 dark:bg-gray-900/30'
 }
